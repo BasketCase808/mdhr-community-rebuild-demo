@@ -106,7 +106,7 @@ new class extends Component
             'stage_name' => $this->stage_name,
             'slug' => $this->slug ?: null,
             'bio' => $this->bio ?: null,
-            'genres' => collect(explode(',', $this->genres))->map->trim->filter()->values()->all(),
+            'genres' => collect(explode(',', $this->genres))->map(fn ($g) => trim($g))->filter()->values()->all(),
             'socials_json' => $this->socials ? json_decode($this->socials, true) : null,
             'is_featured' => $this->is_featured,
             'user_id' => $this->link_user ?: null,

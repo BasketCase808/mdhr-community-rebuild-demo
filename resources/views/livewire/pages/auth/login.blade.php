@@ -31,6 +31,23 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
+    {{-- Demo credentials --}}
+    <div class="mb-6 rounded-lg border border-ink-700 bg-ink-850/60 p-3">
+        <div class="mb-2 text-[10px] font-bold uppercase tracking-[0.25em] text-zinc-500">Demo logins</div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button" @click="$wire.set('form.email', 'admin@movedahouse.com'); $wire.set('form.password', 'password')" class="rounded border border-neon-500/40 bg-neon-500/10 px-2.5 py-1 text-[11px] font-semibold text-neon-300 transition hover:bg-neon-500/20">
+                Admin
+            </button>
+            <button type="button" @click="$wire.set('form.email', 'djtest@movedahouse.com'); $wire.set('form.password', 'password')" class="rounded border border-neon-500/40 bg-neon-500/10 px-2.5 py-1 text-[11px] font-semibold text-neon-300 transition hover:bg-neon-500/20">
+                DJ User
+            </button>
+            <button type="button" @click="$wire.set('form.email', 'user@movedahouse.com'); $wire.set('form.password', 'password')" class="rounded border border-neon-500/40 bg-neon-500/10 px-2.5 py-1 text-[11px] font-semibold text-neon-300 transition hover:bg-neon-500/20">
+                User
+            </button>
+        </div>
+        <p class="mt-2 text-[10px] text-zinc-600">Password for all demo accounts: <code class="text-zinc-400">password</code></p>
+    </div>
+
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 

@@ -14,7 +14,7 @@ new class extends Component
     use WithFileUploads;
 
     public ?DjProfile $profile = null;
-    public array $slots = [];
+    public array $bookings = [];
     public array $requests = [];
     public array $mixes = [];
     public array $credentials = [];
@@ -105,7 +105,7 @@ new class extends Component
         $now = \Illuminate\Support\Carbon::now($tz);
         $today = $now->copy()->startOfDay();
 
-        $this->slots = $this->profile->schedules()
+        $this->bookings = $this->profile->schedules()
             ->orderBy('day_of_week')->orderBy('start_time')->limit(50)->get()
             ->map(fn ($s) => [
                 'id' => $s->id,
@@ -144,7 +144,7 @@ new class extends Component
         $data = [
             'stage_name' => $this->p_stage_name,
             'bio' => $this->p_bio ?: null,
-            'genres' => collect(explode(',', $this->p_genres))->map->trim->filter()->values()->all(),
+            'genres' => collect(explode(',', $this->p_genres))->map(fn ($g) => trim($g))->filter()->values()->all(),
             'socials_json' => $this->p_socials ? json_decode($this->p_socials, true) : null,
         ];
         if ($this->p_avatar) {
@@ -421,7 +421,7 @@ new class extends Component
                 </form>
 
                 <div class="mt-4 max-h-64 space-y-2 overflow-y-auto">
-                    @forelse ($slots as $s)
+                    @forelse ($bookings as $s)
                         <div class="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-sm">
                             <div>
                                 <div class="font-semibold text-white">{{ $s['title'] }}</div>
