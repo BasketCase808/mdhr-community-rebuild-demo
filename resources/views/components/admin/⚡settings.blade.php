@@ -74,8 +74,13 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Settings & Legacy Redirects</h1>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Settings & Legacy Redirects',
+        'crumb' => 'Admin > Settings',
+    ])
+
+    <div class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
 
     <div class="mt-8 grid gap-6 lg:grid-cols-2">
         <div class="card p-5">
@@ -151,5 +156,6 @@ new class extends Component
                 @endforeach
             </div>
         </div>
+    </div>
     </div>
 </div>

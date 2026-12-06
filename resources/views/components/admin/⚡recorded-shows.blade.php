@@ -126,9 +126,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Recorded Shows</h1>
-    <p class="mt-1 text-sm text-zinc-500">Uploads use Livewire's chunked uploader (supports 500MB+ files). Files land on the <code>public</code> disk — point <code>FILESYSTEM_DISK</code> at S3/R2 for production.</p>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Recorded Shows',
+        'subtitle' => 'Chunked uploads supported (500MB+). Point FILESYSTEM_DISK at S3/R2 for production.',
+        'crumb' => 'Admin > Recorded Shows',
+    ])
+
+    <div class="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
 
     <div class="mt-8 grid gap-6 lg:grid-cols-3">
         <div class="card h-fit p-5">
@@ -189,5 +194,6 @@ new class extends Component
                 </tbody>
             </table>
         </div>
+    </div>
     </div>
 </div>

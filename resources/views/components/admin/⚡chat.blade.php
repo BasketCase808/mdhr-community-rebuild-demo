@@ -168,12 +168,15 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="font-display text-3xl font-black text-white">Chat Moderation</h1>
-            <p class="mt-1 text-sm text-zinc-500">Live feed updates automatically. Killswitch overrides everything.</p>
-        </div>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Chat Moderation',
+        'subtitle' => 'Live feed updates automatically. Killswitch overrides everything.',
+        'crumb' => 'Admin > Chat',
+    ])
+
+    <div class="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+    <div class="flex flex-wrap items-center justify-end gap-4">
         <button wire:click="toggleKillswitch" class="{{ $killswitch ? 'btn-danger' : 'btn-ghost' }}">
             {{ $killswitch ? '☠ Chat KILLED — click to reopen' : 'Killswitch: off' }}
         </button>
@@ -265,5 +268,6 @@ new class extends Component
                 </form>
             </div>
         </div>
+    </div>
     </div>
 </div>

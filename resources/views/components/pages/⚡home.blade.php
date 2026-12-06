@@ -79,14 +79,6 @@ new class extends Component
 ?>
 
 @php
-    $navItems = [
-        ['label' => 'HOME', 'sub' => 'Main Page', 'url' => route('home')],
-        ['label' => 'CHAT ROOM & STREAMS', 'sub' => 'Live Chat + Feeds', 'url' => route('chat')],
-        ['label' => 'ON DEMAND', 'sub' => 'Recorded Shows', 'url' => route('recorded-shows')],
-        ['label' => 'DJ’S & SCHEDULE', 'sub' => 'Artists + Timetable', 'url' => route('schedules')],
-        ['label' => 'SOCIAL & CONTACT', 'sub' => 'Connect With Us', 'url' => route('social')],
-    ];
-
     $menuItems = [
         ['label' => 'Home', 'url' => route('home')],
         ['label' => 'Chat Room', 'url' => route('chat')],
@@ -155,27 +147,14 @@ new class extends Component
         </div>
     @endif
 
-    {{-- Header: logo + primary nav on crimson gradient --}}
-    <header class="bg-gradient-to-r from-[#5A0A04] to-[#B81D13] px-4 pb-8 pt-8 text-center">
-        <img src="/img/mdhlogo.gif" alt="Move Da House" class="mx-auto h-28 w-auto sm:h-36" />
-
-        <nav class="mx-auto mt-8 grid max-w-4xl grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
-            @foreach ($navItems as $item)
-                <a href="{{ $item['url'] }}" wire:navigate class="group">
-                    <div class="font-display text-[13px] font-black uppercase leading-tight tracking-wider text-white transition group-hover:text-yellow-100 sm:text-sm">
-                        {{ $item['label'] }}
-                    </div>
-                    <div class="mt-1 text-[10px] uppercase tracking-[0.2em] text-zinc-300/60 transition group-hover:text-zinc-200 sm:text-[11px]">
-                        {{ $item['sub'] }}
-                    </div>
-                </a>
-            @endforeach
-        </nav>
-    </header>
-
     {{-- Black banner --}}
-    <div class="bg-black px-4 py-8">
+    <div class="relative bg-black px-4 py-8">
         <img src="/img/mdhr-paralex-bannerspectrum_resized.webp" alt="MOVEDAHOUSE" class="mx-auto h-auto w-full max-w-5xl" />
+        <div class="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
+            <div class="w-full max-w-3xl">
+                @include('partials.hero-player')
+            </div>
+        </div>
     </div>
 
     {{-- Maroon breadcrumb bar --}}

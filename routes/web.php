@@ -41,6 +41,7 @@ Route::middleware(['auth', 'role:admin,moderator'])->prefix('admin')->name('admi
     Route::livewire('/recorded-shows', 'admin.recorded-shows')->name('recorded-shows');
     Route::livewire('/chat', 'admin.chat')->name('chat');
     Route::livewire('/settings', 'admin.settings')->name('settings');
+    Route::livewire('/design', 'admin.design')->name('design');
 });
 
 // ---- Account ----

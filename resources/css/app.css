@@ -138,6 +138,29 @@ body {
     letter-spacing: 0.025em;
 }
 
+::selection {
+    background: rgba(184, 29, 19, 0.65);
+    color: #fff;
+}
+
+.btn-primary {
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.8rem;
+}
+
+/* On-air ticker marquee */
+@keyframes mdh-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+}
+.mdh-ticker-track {
+    animation: mdh-marquee 40s linear infinite;
+}
+.mdh-ticker-track:hover {
+    animation-play-state: paused;
+}
+
 /* Scrollbars */
 * {
     scrollbar-width: thin;

@@ -89,15 +89,18 @@ new class extends Component
         // we use a lightweight check via the schedule's is_live flag injected server-side instead.
         return show.live === true;
     }
-}" class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+}" class="">
+    @include('partials.page-header', [
+        'title' => 'Show Schedules',
+        'subtitle' => 'All times shown in your local timezone — station time: '.$stationTz.'.',
+        'crumb' => 'Home > Schedule',
+    ])
 
-    <div class="mb-8">
-        <h1 class="font-display text-3xl font-black text-white">Show Schedules</h1>
-        <p class="mt-1 text-sm text-zinc-500">
-            All times shown in <span class="text-neon-300" x-text="tz.replace(/_/g, ' ')"></span>
-            (station time: <span x-text="stationTz.replace(/_/g, ' ')"></span>).
-        </p>
-    </div>
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <p class="mb-4 text-xs text-zinc-500">
+        Your timezone: <span class="text-neon-300" x-text="tz.replace(/_/g, ' ')"></span>
+        · Station time: <span x-text="stationTz.replace(/_/g, ' ')"></span>
+    </p>
 
     {{-- Filters --}}
     <div class="card mb-6 flex flex-wrap items-center gap-3 px-4 py-3">
@@ -156,5 +159,6 @@ new class extends Component
                 </div>
             </div>
         @endforeach
+    </div>
     </div>
 </div>

@@ -17,11 +17,15 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black uppercase tracking-wide text-white">Social &amp; Contact</h1>
-    <p class="mt-2 text-sm text-zinc-400">Connect with MoveDaHouse — live chat, video, and booking inquiries.</p>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Social & Contact',
+        'subtitle' => 'Connect with MoveDaHouse — live chat, video, and booking inquiries.',
+        'crumb' => 'Home > Social & Contact',
+    ])
 
-    <div class="mt-8 grid gap-4 sm:grid-cols-2">
+    <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
+    <div class="mt-2 grid gap-4 sm:grid-cols-2">
         <a href="{{ route('chat') }}" wire:navigate class="card group p-6 transition hover:border-[#B81D13]">
             <div class="font-display text-lg font-bold text-white group-hover:text-[#ff8a80]">Chat Room &amp; Streams</div>
             <p class="mt-1 text-sm text-zinc-500">Join the live chat, hang out, and send track requests to the DJ booth.</p>
@@ -50,5 +54,6 @@ new class extends Component
             <div class="font-display text-lg font-bold text-white group-hover:text-[#ff8a80]">DJ’s &amp; Schedule</div>
             <p class="mt-1 text-sm text-zinc-500">Meet the residents and check who's on air this week.</p>
         </a>
+    </div>
     </div>
 </div>

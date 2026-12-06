@@ -7,6 +7,8 @@
 
         <title>@yield('title', config('app.name', 'Move Da House'))</title>
 
+        <link rel="icon" href="{{ \App\Models\Setting::get('logo_favicon', '/img/mdhlogo.gif') }}">
+        <style>{!! app(\App\Services\DesignService::class)->cssVariables() !!}</style>
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&family=unbounded:wght@500;700;900&display=swap" rel="stylesheet" />
 

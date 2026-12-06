@@ -22,12 +22,15 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" x-data="{ q: '' }">
-    <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-            <h1 class="font-display text-3xl font-black text-white">Resident DJs</h1>
-            <p class="mt-1 text-sm text-zinc-500">The selectors behind the sound.</p>
-        </div>
+<div x-data="{ q: '' }">
+    @include('partials.page-header', [
+        'title' => 'Resident DJs',
+        'subtitle' => 'The selectors behind the sound.',
+        'crumb' => 'Home > DJs',
+    ])
+
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mb-6 flex justify-end">
         <input x-model="q" placeholder="Search DJs…" class="input sm:max-w-xs" />
     </div>
 
@@ -64,5 +67,6 @@ new class extends Component
         @empty
             <div class="card col-span-full px-6 py-12 text-center text-sm text-zinc-500">No DJs yet — check back soon.</div>
         @endforelse
+    </div>
     </div>
 </div>

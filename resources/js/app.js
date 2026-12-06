@@ -34,6 +34,7 @@ function createPlayer() {
         currentTime: 0,
         duration: 0,
         visual: localStorage.getItem('mdh_visual') || 'spectrum',
+        vizEnabled: localStorage.getItem('mdh_viz') === '1',
         fullscreen: false,
         expanded: false,
         showSchedule: true,
@@ -52,12 +53,17 @@ function createPlayer() {
         beatPulse: 0,
 
         init() {
+            window.mdhPlayerInstance = this;
             if (window.MDH_BOOT) {
                 this.meta = window.MDH_BOOT.meta ?? this.meta;
                 this.schedule = window.MDH_BOOT.schedule ?? this.schedule;
                 this.audioUrl = window.MDH_BOOT.live_url ?? this.audioUrl;
             }
             this.$watch('visual', (v) => localStorage.setItem('mdh_visual', v));
+            this.$watch('vizEnabled', (v) => {
+                localStorage.setItem('mdh_viz', v ? '1' : '0');
+                if (v) this.$nextTick(() => this.resizeCanvas());
+            });
             this.$watch('volume', (v) => {
                 if (this.gainNode) this.gainNode.gain.value = v;
                 const el = document.getElementById('mdh-audio');
@@ -352,11 +358,187 @@ function createPlayer() {
     };
 }
 
+function createTicker() {
+    return {
+        now: null,
+        next: null,
+        tz: 'UTC',
+        time: '',
+
+        async init() {
+            await this.load();
+            setInterval(() => this.load(), 30000);
+            setInterval(() => this.tick(), 1000);
+            this.tick();
+        },
+
+        async load() {
+            try {
+                const res = await fetch('/api/now-playing', { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                this.now = data.schedule?.now ?? null;
+                this.next = data.schedule?.next ?? null;
+                this.tz = data.timezone || 'UTC';
+            } catch (_) { /* offline */ }
+        },
+
+        tick() {
+            this.time = new Date().toLocaleTimeString('en-GB', { timeZone: this.tz, hour12: false });
+        },
+
+        showLabel(s) {
+            if (!s) return '—';
+            return s.is_autodj ? (s.title || 'AutoDJ') : (s.title || '—');
+        },
+
+        djLabel(s) {
+            if (!s) return '';
+            return s.dj || (s.is_autodj ? 'AutoDJ' : '');
+        },
+    };
+}
+
+// Hero-section radio widget: recreates the Luna Radio "big" player UI.
+// It does not own an <audio> element — it drives the shared persistent
+// player via mdh:* events and reads metadata from /api/now-playing.
+function createHeroPlayer() {
+    return {
+        playing: false,
+        volume: 0.85,
+        title: 'Move Da House',
+        artist: 'Live',
+        artwork: '/img/MDH-LOgo-Light.jpg',
+        offline: false,
+        vizOn: localStorage.getItem('mdh_hero_viz') !== '0',
+        canvas: null,
+        rafId: null,
+        freqData: null,
+
+        init() {
+            this.$watch('vizOn', (v) => localStorage.setItem('mdh_hero_viz', v ? '1' : '0'));
+            this.offline = !(window.MDH_BOOT?.live_url);
+            this.title = window.MDH_BOOT?.meta?.title ?? this.title;
+            this.artist = window.MDH_BOOT?.meta?.artist ?? this.artist;
+            this.artwork = window.MDH_BOOT?.meta?.artwork || this.artwork;
+
+            window.addEventListener('mdh:state', (e) => {
+                this.playing = e.detail.isPlaying;
+                this.volume = e.detail.volume;
+            });
+            this.fetchMeta();
+            setInterval(() => this.fetchMeta(), 20000);
+            this.$nextTick(() => {
+                this.canvas = document.getElementById('mdh-hero-viz');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.loop();
+            });
+        },
+
+        async fetchMeta() {
+            try {
+                const res = await fetch('/api/now-playing', { headers: { Accept: 'application/json' } });
+                if (!res.ok) return;
+                const data = await res.json();
+                this.title = data.meta?.title ?? this.title;
+                this.artist = data.meta?.artist ?? this.artist;
+                this.artwork = data.meta?.artwork || this.artwork;
+                this.offline = !(data.live_url);
+            } catch (_) { /* offline */ }
+        },
+
+        displayTitle() {
+            const artist = (this.artist || '').trim();
+            const live = ['live', ''].includes(artist.toLowerCase());
+            return live ? this.title : `${artist} - ${this.title}`;
+        },
+
+        toggle() {
+            window.dispatchEvent(new CustomEvent('mdh:toggle'));
+        },
+
+        setVolume(e) {
+            const v = parseFloat(e.target.value);
+            this.volume = v;
+            window.dispatchEvent(new CustomEvent('mdh:volume', { detail: v }));
+        },
+
+        resize() {
+            if (!this.canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const r = this.canvas.getBoundingClientRect();
+            this.canvas.width = Math.max(1, r.width * dpr);
+            this.canvas.height = Math.max(1, r.height * dpr);
+        },
+
+        loop() {
+            this.draw();
+            this.rafId = requestAnimationFrame(() => this.loop());
+        },
+
+        draw() {
+            const canvas = this.canvas;
+            if (!canvas || canvas.width === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const w = canvas.width / dpr, h = canvas.height / dpr;
+            ctx.clearRect(0, 0, w, h);
+
+            const player = window.mdhPlayerInstance;
+            const analyser = player?.analyser;
+            if (!this.vizOn || !this.playing || !analyser) {
+                this.drawIdle(ctx, w, h);
+                return;
+            }
+            if (!this.freqData) this.freqData = new Uint8Array(analyser.frequencyBinCount);
+            analyser.getByteFrequencyData(this.freqData);
+            this.drawSpectrum(ctx, w, h);
+        },
+
+        drawIdle(ctx, w, h) {
+            ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 8) {
+                const y = h / 2 + Math.sin(x / 40) * h * 0.06;
+                x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        },
+
+        drawSpectrum(ctx, w, h) {
+            // Luna-style multicolor spectrum: 4-stop gradient across the width.
+            const colors = ['#990404', '#d04345', '#85a752', '#067dcc'];
+            const grad = ctx.createLinearGradient(0, 0, w, 0);
+            colors.forEach((c, i) => grad.addColorStop(i / (colors.length - 1), c));
+            ctx.fillStyle = grad;
+            ctx.globalAlpha = 0.9;
+
+            const bars = Math.floor(w / 14);
+            const bw = w / bars;
+            for (let i = 0; i < bars; i++) {
+                const idx = Math.floor(Math.pow(i / bars, 1.6) * (this.freqData.length - 1));
+                const v = this.freqData[idx] / 255;
+                const bh = Math.max(2, v * h * 0.85);
+                const bwid = Math.max(2, bw * 0.6);
+                ctx.fillRect(i * bw + (bw - bwid) / 2, h - bh, bwid, bh);
+            }
+            ctx.globalAlpha = 1;
+        },
+    };
+}
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('mdhPlayer', createPlayer);
+    Alpine.data('mdhTicker', createTicker);
+    Alpine.data('mdhHeroPlayer', createHeroPlayer);
 });
 
 // Fallback if Alpine init already ran
 if (window.Alpine) {
     Alpine.data('mdhPlayer', createPlayer);
+    Alpine.data('mdhTicker', createTicker);
+    Alpine.data('mdhHeroPlayer', createHeroPlayer);
 }

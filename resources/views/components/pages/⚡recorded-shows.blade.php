@@ -57,12 +57,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-    <div class="mb-8">
-        <h1 class="font-display text-3xl font-black text-white">Recorded Shows</h1>
-        <p class="mt-1 text-sm text-zinc-500">The archive — every set, ready to replay in the bottom player.</p>
-    </div>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Recorded Shows',
+        'subtitle' => 'The archive — every set, ready to replay in the bottom player.',
+        'crumb' => 'Home > On Demand',
+    ])
 
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     <div class="card mb-6 flex flex-wrap gap-3 px-4 py-3">
         <input wire:model.live.debounce.300ms="search" placeholder="Search titles…" class="input flex-1 sm:max-w-xs" />
         <select wire:model.live="djFilter" class="input !w-auto">
@@ -111,5 +113,6 @@ new class extends Component
         @empty
             <div class="card col-span-full px-6 py-12 text-center text-sm text-zinc-500">No recorded shows found.</div>
         @endforelse
+    </div>
     </div>
 </div>
