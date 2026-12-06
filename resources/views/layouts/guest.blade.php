@@ -13,18 +13,22 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans antialiased">
-        <div class="min-h-screen flex items-center justify-center px-4">
-            <div class="w-full max-w-md">
-                <div class="mb-8 text-center">
-                    <a href="{{ route('home') }}" wire:navigate class="font-display text-2xl font-bold tracking-tight text-neon-400">
-                        MOVE DA HOUSE
-                    </a>
-                    <p class="mt-1 text-sm text-zinc-500">Underground house radio</p>
-                </div>
-                <div class="card p-6">
-                    {{ $slot }}
+        <div class="flex min-h-screen flex-col">
+            <div class="flex flex-1 items-center justify-center px-4 py-10">
+                <div class="w-full max-w-md">
+                    <div class="mb-8 text-center">
+                        <a href="{{ route('home') }}" wire:navigate class="font-display text-2xl font-bold tracking-tight text-neon-400">
+                            MOVE DA HOUSE
+                        </a>
+                        <p class="mt-1 text-sm text-zinc-500">Underground house radio</p>
+                    </div>
+                    <div class="card p-6">
+                        {{ $slot }}
+                    </div>
                 </div>
             </div>
+
+            @include('partials.footer')
         </div>
     </body>
 </html>

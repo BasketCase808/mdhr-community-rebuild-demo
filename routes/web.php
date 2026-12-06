@@ -14,6 +14,7 @@ Route::livewire('/djs', 'pages.djs')->name('djs');
 Route::livewire('/djs/{dj}', 'pages.dj-profile')->name('djs.show');
 Route::livewire('/recorded-shows', 'pages.recorded-shows')->name('recorded-shows');
 Route::livewire('/chat', 'pages.chat')->name('chat');
+Route::livewire('/social', 'pages.social')->name('social');
 
 // ---- Player / stream endpoints ----
 Route::get('/api/now-playing', NowPlayingController::class)->name('api.now-playing');

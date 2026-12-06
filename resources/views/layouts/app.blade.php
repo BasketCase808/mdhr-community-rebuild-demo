@@ -18,11 +18,15 @@
     </head>
     <body class="font-sans antialiased pb-28 lg:pb-24" x-data="{ chatOpen: false }">
         <div class="min-h-screen">
-            <livewire:layout.navigation />
+            @unless (request()->routeIs('home'))
+                <livewire:layout.navigation />
+            @endunless
 
             <main>
                 {{ $slot }}
             </main>
+
+            @include('partials.footer')
         </div>
 
         {{-- Persistent bottom media player — survives wire:navigate --}}

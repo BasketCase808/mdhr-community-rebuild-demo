@@ -83,15 +83,16 @@ function createPlayer() {
             el.addEventListener('loadedmetadata', () => {
                 if (el.duration && isFinite(el.duration)) this.duration = el.duration;
             });
-            el.addEventListener('play', () => { this.isPlaying = true; this.ensureAudioCtx(); this.startRender(); });
-            el.addEventListener('pause', () => { this.isPlaying = false; this.stopRender(); });
-            el.addEventListener('ended', () => { this.isPlaying = false; this.stopRender(); });
+            el.addEventListener('play', () => { this.isPlaying = true; this.ensureAudioCtx(); this.startRender(); this.emitState(); });
+            el.addEventListener('pause', () => { this.isPlaying = false; this.stopRender(); this.emitState(); });
+            el.addEventListener('ended', () => { this.isPlaying = false; this.stopRender(); this.emitState(); });
             el.addEventListener('error', () => { this.isPlaying = false; });
         },
 
         bindEvents() {
             window.addEventListener('mdh:play', (e) => this.play(e.detail));
             window.addEventListener('mdh:toggle', () => this.toggle());
+            window.addEventListener('mdh:volume', (e) => { this.volume = e.detail; });
             window.addEventListener('mdh:visual', (e) => { this.visual = e.detail; });
             window.addEventListener('mdh:fullscreen', () => { this.fullscreen = !this.fullscreen; });
             // Echo events for now-playing metadata
@@ -127,6 +128,12 @@ function createPlayer() {
             el.load();
             if (same && this.isPlaying) return;
             el.play().catch(() => { this.isPlaying = false; });
+        },
+
+        emitState() {
+            window.dispatchEvent(new CustomEvent('mdh:state', {
+                detail: { isPlaying: this.isPlaying, volume: this.volume },
+            }));
         },
 
         toggle() {
@@ -232,7 +239,7 @@ function createPlayer() {
         },
 
         drawIdle(ctx, w, h) {
-            ctx.strokeStyle = 'rgba(0,200,224,0.15)';
+            ctx.strokeStyle = 'rgba(255, 90, 77, 0.18)';
             ctx.lineWidth = 2;
             ctx.beginPath();
             for (let x = 0; x <= w; x += 8) {
@@ -253,9 +260,9 @@ function createPlayer() {
                 const bh = Math.max(2, v * h * 0.92);
                 const x = i * bw;
                 const grad = ctx.createLinearGradient(0, h, 0, h - bh);
-                grad.addColorStop(0, '#0090a8');
-                grad.addColorStop(0.6, '#22e5ff');
-                grad.addColorStop(1, '#7df9ff');
+                grad.addColorStop(0, '#5A0A04');
+                grad.addColorStop(0.6, '#B81D13');
+                grad.addColorStop(1, '#FF8A5C');
                 ctx.fillStyle = grad;
                 const bwid = Math.max(2, bw * 0.62);
                 ctx.fillRect(x + (bw - bwid) / 2, h - bh, bwid, bh);
@@ -264,8 +271,8 @@ function createPlayer() {
 
         drawWave(ctx, w, h) {
             ctx.lineWidth = Math.max(2, h / 120);
-            ctx.strokeStyle = '#22e5ff';
-            ctx.shadowColor = '#22e5ff';
+            ctx.strokeStyle = '#FF5A4D';
+            ctx.shadowColor = '#FF5A4D';
             ctx.shadowBlur = 12;
             ctx.beginPath();
             const slice = Math.floor(this.timeData.length / w);
@@ -288,7 +295,7 @@ function createPlayer() {
                 const r = maxR * (base + energy * 0.25 + this.beatPulse * 0.06 * (ring + 1));
                 ctx.beginPath();
                 ctx.arc(cx, cy, r, 0, Math.PI * 2);
-                ctx.strokeStyle = `rgba(${0 + ring * 40},${200 - ring * 30},${224 - ring * 20},${0.65 - ring * 0.13})`;
+                ctx.strokeStyle = `rgba(${255 - ring * 45},${90 - ring * 30},${60 - ring * 20},${0.65 - ring * 0.13})`;
                 ctx.lineWidth = Math.max(1.5, maxR * 0.02);
                 ctx.stroke();
             }
@@ -299,7 +306,7 @@ function createPlayer() {
                 const idx = Math.floor(Math.pow(i / bars, 1.5) * (this.freqData.length - 1));
                 const v = this.freqData[idx] / 255;
                 const len = v * maxR * 0.5;
-                ctx.strokeStyle = `rgba(125,249,255,${0.25 + v * 0.6})`;
+                ctx.strokeStyle = `rgba(255,138,92,${0.25 + v * 0.6})`;
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.moveTo(cx + Math.cos(a) * maxR * 0.32, cy + Math.sin(a) * maxR * 0.32);
@@ -325,7 +332,7 @@ function createPlayer() {
                 const idx = Math.floor(Math.pow(i / bars, 1.4) * (this.freqData.length - 1));
                 const v = this.freqData[idx] / 255;
                 const bh = Math.max(1, v * h);
-                ctx.fillStyle = `rgba(0,200,224,${0.25 + v * 0.55})`;
+                ctx.fillStyle = `rgba(255,90,77,${0.25 + v * 0.55})`;
                 ctx.fillRect(i * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh);
             }
         },

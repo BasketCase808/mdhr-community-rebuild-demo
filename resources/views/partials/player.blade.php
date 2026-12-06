@@ -24,7 +24,7 @@
                 <template x-if="source?.artwork || meta.artwork">
                     <img
                         :src="source?.artwork || meta.artwork"
-                        class="h-28 w-28 rounded-2xl border border-ink-600 object-cover shadow-[0_0_60px_rgba(0,200,224,0.25)]"
+                        class="h-28 w-28 rounded-2xl border border-ink-600 object-cover shadow-[0_0_60px_rgba(184,29,19,0.3)]"
                         alt=""
                     />
                 </template>
@@ -41,7 +41,7 @@
 
             {{-- floating transport controls --}}
             <div class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-ink-600 bg-ink-900/80 px-4 py-2 backdrop-blur">
-                <button @click="toggle()" class="flex h-10 w-10 items-center justify-center rounded-full bg-neon-500 text-ink-950 hover:bg-neon-400">
+                <button @click="toggle()" class="flex h-10 w-10 items-center justify-center rounded-full bg-neon-600 text-white hover:bg-neon-500">
                     <svg x-show="!isPlaying" class="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                     <svg x-show="isPlaying" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
                 </button>
@@ -62,7 +62,7 @@
             {{-- Play / pause --}}
             <button
                 @click="toggle()"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon-500 text-ink-950 shadow-[0_0_20px_rgba(0,200,224,0.4)] transition hover:bg-neon-400"
+                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon-600 text-white shadow-[0_0_20px_rgba(184,29,19,0.45)] transition hover:bg-neon-500"
                 :title="isPlaying ? 'Pause' : 'Tune In'"
             >
                 <svg x-show="!isPlaying" class="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
