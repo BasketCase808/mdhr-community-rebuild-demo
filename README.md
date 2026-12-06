@@ -16,8 +16,11 @@ Designed for uninterrupted playback across page transitions, real-time listener 
 - **DJ Profiles & Recorded Shows:** Dedicated resident/guest DJ pages and an archive of recorded mixes with in-player preview and direct downloads.
 - **Synced Real-Time Chatroom:** Toggleable slide-out chat sidebar with notifications synced via Laravel Reverb to a full-featured `/chat` page.
 - **Schedule Push Reminders:** Logged-in users can ring a bell on any `/schedules` card and choose how many minutes before the show they want a browser push notification (5/10/15/30/60).
+- **DJ Accounts & Dashboard (`/dj`):** A dedicated `djuser` role. Admins grant DJ access from **Admin → Users**; DJ logins are routed straight to the DJ Dashboard, which includes public-profile editing (bio, genres, socials, avatar), self-service **schedule booking** (weekly or one-off slots), mix uploads, stream credentials, live track-ID requests, and per-show push reminders.
+- **User Management (`/admin/users`):** Admin CRUD for all user accounts with role selection (`admin`, `user`, `djuser`, `moderator`), search, password resets and deletion safeguards.
+- **DJ Roster Admin (`/admin/djs`):** Public DJ profile management plus linking to `djuser` accounts and one-click profile creation for unclaimed DJ accounts.
 - **Site Design Configuration (`/admin/design`):** Admin control over logos & favicon (with image uploads), navbar colours, on-air ticker items, the entire footer (listen links, custom listener-map HTML, social badges, donation button), and site-wide colour palette presets.
-- **Administrator Control Panel (`/admin`):** Role-based station management covering stream sources, Kick integration, weekly schedules, DJ accounts, recorded show uploads, chat moderation/scheduling, and site design — all under a persistent admin sub-navbar.
+- **Administrator Control Panel (`/admin`):** Role-based station management covering stream sources, Kick integration, weekly schedules, DJ accounts, user accounts, recorded show uploads, chat moderation/scheduling, and site design — all under a persistent admin sub-navbar.
 
 ---
 
@@ -50,6 +53,21 @@ VAPID_SUBJECT=mailto:admin@movedahouse.com
 ```
 
 Generate a key pair with `Minishlink\WebPush\VAPID::createVapidKeys()` if needed. Push requires the scheduler to be running (`php artisan schedule:work` or the Docker supervisor) and a secure context (HTTPS or localhost).
+
+---
+
+## User Roles & DJ Portal
+
+| Role | Access |
+|---|---|
+| `admin` / `moderator` | Full `/admin` panel + DJ portal |
+| `djuser` | `/dj` DJ Dashboard (own profile, bookings, reminders, mixes, credentials) |
+| `user` | Standard member — schedules, chat, favourites, etc. |
+
+- Roles are assigned in **Admin → Users** (`/admin/users`) or by linking a `djuser` account to a public profile in **Admin → DJs**.
+- After login, `djuser` accounts land on `/dj`; everyone uses the same `/login` route.
+- The DJ Dashboard lets DJs edit their public profile, book/edit/delete their own schedule slots (weekly recurring or one-off dates), upload mixes, view stream credentials and track-ID requests, and set push reminders for their own upcoming shows.
+- **Demo logins** (after `php artisan db:seed`): `admin@movedahouse.com`, `user@movedahouse.com`, `dj@movedahouse.com` (DJ Andy Foster) and `djtest@movedahouse.com` (test DJ account) — password `password`.
 
 ---
 

@@ -36,7 +36,7 @@ Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
 
 // ---- DJ portal ----
 Route::livewire('/dj', 'dj.portal')
-    ->middleware(['auth', 'role:dj,admin,moderator'])
+    ->middleware(['auth', 'role:djuser,dj,admin,moderator'])
     ->name('dj.portal');
 
 // ---- Admin ----
@@ -45,6 +45,7 @@ Route::middleware(['auth', 'role:admin,moderator'])->prefix('admin')->name('admi
     Route::livewire('/stream', 'admin.stream-hub')->name('stream');
     Route::livewire('/schedules', 'admin.schedules')->name('schedules');
     Route::livewire('/djs', 'admin.djs')->name('djs');
+    Route::livewire('/users', 'admin.users')->name('users');
     Route::livewire('/recorded-shows', 'admin.recorded-shows')->name('recorded-shows');
     Route::livewire('/chat', 'admin.chat')->name('chat');
     Route::livewire('/settings', 'admin.settings')->name('settings');

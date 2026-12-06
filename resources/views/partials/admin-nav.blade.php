@@ -4,6 +4,7 @@
         ['route' => 'admin.stream', 'label' => 'Stream Hub', 'match' => 'admin.stream'],
         ['route' => 'admin.schedules', 'label' => 'Schedules', 'match' => 'admin.schedules'],
         ['route' => 'admin.djs', 'label' => 'DJs', 'match' => 'admin.djs'],
+        ['route' => 'admin.users', 'label' => 'Users', 'match' => 'admin.users'],
         ['route' => 'admin.recorded-shows', 'label' => 'Recorded Shows', 'match' => 'admin.recorded-shows'],
         ['route' => 'admin.chat', 'label' => 'Chat', 'match' => 'admin.chat'],
         ['route' => 'admin.settings', 'label' => 'Settings', 'match' => 'admin.settings'],

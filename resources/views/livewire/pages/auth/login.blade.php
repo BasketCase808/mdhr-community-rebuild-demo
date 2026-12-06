@@ -20,7 +20,13 @@ new #[Layout('layouts.guest')] class extends Component
 
         Session::regenerate();
 
-        $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
+        $target = match (auth()->user()->role) {
+            'djuser', 'dj' => route('dj.portal', absolute: false),
+            'admin', 'moderator' => route('admin.dashboard', absolute: false),
+            default => route('dashboard', absolute: false),
+        };
+
+        $this->redirectIntended(default: $target, navigate: true);
     }
 }; ?>
 

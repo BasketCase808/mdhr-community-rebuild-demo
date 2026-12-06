@@ -10,6 +10,7 @@ new class extends Component
     use WithFileUploads;
 
     public array $djs = [];
+    public array $unclaimed = [];
     public ?int $editId = null;
 
     public string $stage_name = '';
@@ -35,10 +36,32 @@ new class extends Component
                 'slug' => $d->slug,
                 'bio' => \Illuminate\Support\Str::limit($d->bio, 80),
                 'genres' => implode(', ', $d->genres ?? []),
-                'user' => $d->user?->name,
+                'user' => $d->user ? "{$d->user->name} ({$d->user->role})" : null,
                 'featured' => (bool) $d->is_featured,
                 'avatar' => $d->avatar_path ? asset('storage/'.$d->avatar_path) : null,
             ])->all();
+
+        // DJ-role accounts that don't yet have a profile linked.
+        $this->unclaimed = User::whereIn('role', ['djuser', 'dj'])
+            ->whereDoesntHave('djProfile')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'email' => $u->email])
+            ->all();
+    }
+
+    public function claimAccount(int $userId): void
+    {
+        $user = User::findOrFail($userId);
+        if ($user->djProfile) {
+            return;
+        }
+        DjProfile::create([
+            'user_id' => $user->id,
+            'stage_name' => $user->name,
+            'genres' => [],
+        ]);
+        $this->load();
     }
 
     public function edit(int $id): void
@@ -137,7 +160,7 @@ new class extends Component
                     <label class="label">Link user account (DJ portal)</label>
                     <select wire:model="link_user" class="input">
                         <option value="">— none —</option>
-                        @foreach (\App\Models\User::whereIn('role', ['dj', 'admin', 'moderator'])->orderBy('name')->get() as $u)
+                        @foreach (\App\Models\User::whereIn('role', ['djuser', 'dj', 'admin', 'moderator'])->orderBy('name')->get() as $u)
                             <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->role }})</option>
                         @endforeach
                     </select>
@@ -187,5 +210,30 @@ new class extends Component
             </table>
         </div>
     </div>
+
+    {{-- DJ accounts awaiting a profile --}}
+    @if (count($unclaimed))
+    <div class="card mt-6 overflow-hidden">
+        <div class="border-b border-ink-700 px-4 py-3">
+            <h2 class="font-display text-sm font-bold uppercase tracking-wider text-white">DJ Accounts Without Profiles</h2>
+            <p class="mt-0.5 text-xs text-zinc-500">Users with the DJ role who haven't been linked to a public DJ profile yet.</p>
+        </div>
+        <table class="w-full text-sm">
+            <tbody class="divide-y divide-ink-700">
+                @foreach ($unclaimed as $u)
+                    <tr class="hover:bg-ink-850/60">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-white">{{ $u['name'] }}</div>
+                            <div class="text-xs text-zinc-500">{{ $u['email'] }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <button wire:click="claimAccount({{ $u['id'] }})" class="text-xs text-neon-400 hover:underline">Create &amp; link profile</button>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+    @endif
     </div>
 </div>

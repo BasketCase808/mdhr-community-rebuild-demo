@@ -49,7 +49,8 @@ new class extends Component
             @auth
                 @if (in_array(auth()->user()->role, ['admin', 'moderator']))
                     <a href="{{ route('admin.dashboard') }}" wire:navigate class="btn-ghost hidden !py-1.5 text-xs sm:inline-flex">Admin</a>
-                @elseif (auth()->user()->role === 'dj')
+                @endif
+                @if (in_array(auth()->user()->role, ['djuser', 'dj']))
                     <a href="{{ route('dj.portal') }}" wire:navigate class="btn-ghost hidden !py-1.5 text-xs sm:inline-flex">DJ Portal</a>
                 @endif
                 <a href="{{ route('profile') }}" wire:navigate class="hidden text-sm text-zinc-400 hover:text-white sm:block">Profile</a>

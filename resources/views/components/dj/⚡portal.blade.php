@@ -3,6 +3,7 @@
 use App\Models\DjProfile;
 use App\Models\RecordedShow;
 use App\Models\Schedule;
+use App\Models\ScheduleReminder;
 use App\Models\StreamCredential;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
@@ -17,11 +18,30 @@ new class extends Component
     public array $requests = [];
     public array $mixes = [];
     public array $credentials = [];
+    public array $reminders = [];
+    public array $reminderShows = [];
+    public int $remindMinutes = 15;
 
+    // Profile editing
+    public string $p_stage_name = '';
+    public string $p_bio = '';
+    public string $p_genres = '';
+    public string $p_socials = '';
+    public $p_avatar;
+
+    // Mix upload
     public string $title = '';
     public string $description = '';
     public $audio_file;
     public $artwork_file;
+
+    // Schedule booking form
+    public ?int $editSlotId = null;
+    public string $slot_title = '';
+    public string $slot_day = '';
+    public string $slot_date = '';
+    public string $slot_start = '';
+    public string $slot_end = '';
 
     public function mount(): void
     {
@@ -30,6 +50,53 @@ new class extends Component
             return;
         }
         $this->loadData();
+        $this->initProfileForm();
+        $this->loadReminders();
+    }
+
+    private function initProfileForm(): void
+    {
+        $this->p_stage_name = (string) $this->profile->stage_name;
+        $this->p_bio = (string) $this->profile->bio;
+        $this->p_genres = implode(', ', $this->profile->genres ?? []);
+        $this->p_socials = $this->profile->socials_json
+            ? json_encode($this->profile->socials_json, JSON_PRETTY_PRINT)
+            : '';
+    }
+
+    private function loadReminders(): void
+    {
+        $this->reminders = ScheduleReminder::where('user_id', auth()->id())
+            ->pluck('minutes_before', 'schedule_id')
+            ->mapWithKeys(fn ($m, $id) => [(int) $id => (int) $m])
+            ->all();
+
+        // Next occurrence per own schedule, soonest first (max 6).
+        $tz = Schedule::stationTimezone();
+        $now = \Illuminate\Support\Carbon::now($tz);
+        $occurrences = [];
+
+        foreach ($this->profile->schedules()->get() as $s) {
+            for ($i = 0; $i <= 14; $i++) {
+                $date = $now->copy()->startOfDay()->addDays($i);
+                if (! $s->appliesOn($date)) {
+                    continue;
+                }
+                [$start] = $s->windowFor($date);
+                if ($start->gt($now)) {
+                    $occurrences[] = ['schedule' => $s, 'start' => $start];
+                    break;
+                }
+            }
+        }
+
+        usort($occurrences, fn ($a, $b) => $a['start'] <=> $b['start']);
+
+        $this->reminderShows = collect(array_slice($occurrences, 0, 6))->map(fn ($o) => [
+            'schedule_id' => $o['schedule']->id,
+            'title' => $o['schedule']->show_title,
+            'when' => $o['start']->format('D j M · H:i'),
+        ])->values()->all();
     }
 
     private function loadData(): void
@@ -39,11 +106,13 @@ new class extends Component
         $today = $now->copy()->startOfDay();
 
         $this->slots = $this->profile->schedules()
-            ->where(fn ($q) => $q->whereNull('specific_date')->orWhere('specific_date', '>=', $today->toDateString()))
-            ->orderBy('day_of_week')->orderBy('start_time')->limit(20)->get()
+            ->orderBy('day_of_week')->orderBy('start_time')->limit(50)->get()
             ->map(fn ($s) => [
+                'id' => $s->id,
                 'title' => $s->show_title,
                 'day' => $s->specific_date ? $s->specific_date->format('D M j') : ucfirst(\Carbon\Carbon::create()->startOfWeek(\Carbon\Carbon::SUNDAY)->addDays((int) $s->day_of_week)->format('l')),
+                'date' => $s->specific_date?->toDateString(),
+                'day_of_week' => (int) $s->day_of_week,
                 'start' => substr((string) $s->start_time, 0, 5),
                 'end' => substr((string) $s->end_time, 0, 5),
             ])->all();
@@ -60,6 +129,127 @@ new class extends Component
                 'username' => $c->username,
                 'active' => (bool) $c->is_active,
             ])->all();
+    }
+
+    public function saveProfile(): void
+    {
+        $this->validate([
+            'p_stage_name' => 'required|string|max:255',
+            'p_bio' => 'nullable|string|max:5000',
+            'p_genres' => 'nullable|string|max:500',
+            'p_socials' => 'nullable|json',
+            'p_avatar' => 'nullable|image|max:4096',
+        ]);
+
+        $data = [
+            'stage_name' => $this->p_stage_name,
+            'bio' => $this->p_bio ?: null,
+            'genres' => collect(explode(',', $this->p_genres))->map->trim->filter()->values()->all(),
+            'socials_json' => $this->p_socials ? json_decode($this->p_socials, true) : null,
+        ];
+        if ($this->p_avatar) {
+            $data['avatar_path'] = $this->p_avatar->store('avatars', 'public');
+        }
+
+        $this->profile->update($data);
+        $this->p_avatar = null;
+        $this->loadData();
+    }
+
+    public function resetSlotForm(): void
+    {
+        $this->editSlotId = null;
+        $this->reset(['slot_title', 'slot_day', 'slot_date', 'slot_start', 'slot_end']);
+        $this->resetValidation();
+    }
+
+    public function editSlot(int $id): void
+    {
+        $s = $this->profile->schedules()->findOrFail($id);
+        $this->editSlotId = $s->id;
+        $this->slot_title = $s->show_title;
+        $this->slot_day = (string) $s->day_of_week;
+        $this->slot_date = $s->specific_date?->toDateString() ?? '';
+        $this->slot_start = substr((string) $s->start_time, 0, 5);
+        $this->slot_end = substr((string) $s->end_time, 0, 5);
+    }
+
+    public function saveSlot(): void
+    {
+        $this->validate([
+            'slot_title' => 'required|string|max:255',
+            'slot_day' => 'required|integer|between:0,6',
+            'slot_date' => 'nullable|date',
+            'slot_start' => 'required|date_format:H:i',
+            'slot_end' => 'required|date_format:H:i',
+        ]);
+
+        $data = [
+            'dj_profile_id' => $this->profile->id,
+            'show_title' => $this->slot_title,
+            'day_of_week' => (int) $this->slot_day,
+            'start_time' => $this->slot_start.':00',
+            'end_time' => $this->slot_end.':00',
+            'specific_date' => $this->slot_date ?: null,
+        ];
+
+        if ($this->editSlotId) {
+            $this->profile->schedules()->findOrFail($this->editSlotId)->update($data);
+        } else {
+            Schedule::create($data);
+        }
+
+        $this->resetSlotForm();
+        $this->loadData();
+        $this->loadReminders();
+    }
+
+    public function deleteSlot(int $id): void
+    {
+        $s = $this->profile->schedules()->find($id);
+        if ($s) {
+            ScheduleReminder::where('schedule_id', $s->id)->delete();
+            $s->delete();
+            $this->loadData();
+            $this->loadReminders();
+        }
+    }
+
+    public function toggleReminder(int $scheduleId, int $minutes): string
+    {
+        $minutes = in_array($minutes, [5, 10, 15, 30, 60], true) ? $minutes : 15;
+
+        $existing = ScheduleReminder::where('user_id', auth()->id())
+            ->where('schedule_id', $scheduleId)
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+
+            return 'removed';
+        }
+
+        // Only allow reminders on own shows.
+        if (! $this->profile->schedules()->whereKey($scheduleId)->exists()) {
+            return 'denied';
+        }
+
+        ScheduleReminder::create([
+            'user_id' => auth()->id(),
+            'schedule_id' => $scheduleId,
+            'minutes_before' => $minutes,
+        ]);
+
+        return 'added';
+    }
+
+    public function updateReminderMinutes(int $scheduleId, int $minutes): void
+    {
+        $minutes = in_array($minutes, [5, 10, 15, 30, 60], true) ? $minutes : 15;
+
+        ScheduleReminder::where('user_id', auth()->id())
+            ->where('schedule_id', $scheduleId)
+            ->update(['minutes_before' => $minutes]);
     }
 
     public function receiveTrackRequest(array $e): void
@@ -125,7 +315,22 @@ new class extends Component
 ?>
 
 <div
-    x-data
+    x-data="{
+        reminders: @js($reminders),
+        remindMins: 15,
+        reminderOptions: [5, 10, 15, 30, 60],
+        async toggleReminder(id) {
+            const ok = await window.mdhPushEnsure();
+            if (!ok) { alert('Push notifications are unavailable — please allow notification permission and try again.'); return; }
+            const result = await this.$wire.toggleReminder(id, this.remindMins);
+            if (result === 'added') this.reminders[id] = this.remindMins;
+            else if (result === 'removed') delete this.reminders[id];
+        },
+        async updateReminderMinutes(id, minutes) {
+            this.reminders[id] = minutes;
+            await this.$wire.updateReminderMinutes(id, minutes);
+        }
+    }"
     x-init="
         window.Echo?.channel('dj-requests')
             .listen('.track-request', (e) => $wire.receiveTrackRequest(e));
@@ -180,22 +385,119 @@ new class extends Component
                 </div>
             </div>
 
-            {{-- Upcoming slots --}}
+            {{-- Schedule booking management --}}
             <div class="card p-5">
-                <h2 class="font-display text-lg font-bold text-white">Your Upcoming Slots</h2>
-                <div class="mt-4 space-y-2">
+                <h2 class="font-display text-lg font-bold text-white">Schedule &amp; Bookings</h2>
+                <form wire:submit="saveSlot" class="mt-4 space-y-3">
+                    <input wire:model="slot_title" placeholder="Show / slot title" class="input" />
+                    @error('slot_title') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="label">Day of week</label>
+                            <select wire:model="slot_day" class="input">
+                                <option value="">—</option>
+                                @foreach (['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] as $d => $name)
+                                    <option value="{{ $d }}">{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label">One-off date (optional)</label>
+                            <input wire:model="slot_date" type="date" class="input" />
+                        </div>
+                    </div>
+                    @error('slot_day') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    @error('slot_date') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="label">Start</label><input wire:model="slot_start" type="time" class="input" /></div>
+                        <div><label class="label">End</label><input wire:model="slot_end" type="time" class="input" /></div>
+                    </div>
+                    @error('slot_start') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    @error('slot_end') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    <div class="flex gap-2 pt-1">
+                        <button class="btn-primary flex-1" wire:loading.attr="disabled">{{ $editSlotId ? 'Update Slot' : 'Book Slot' }}</button>
+                        @if ($editSlotId)<button type="button" wire:click="resetSlotForm" class="btn-ghost">Cancel</button>@endif
+                    </div>
+                </form>
+
+                <div class="mt-4 max-h-64 space-y-2 overflow-y-auto">
                     @forelse ($slots as $s)
                         <div class="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-sm">
                             <div>
                                 <div class="font-semibold text-white">{{ $s['title'] }}</div>
-                                <div class="text-xs text-zinc-500">{{ $s['day'] }}</div>
+                                <div class="text-xs text-zinc-500">{{ $s['day'] }}@if ($s['date']) · one-off @endif</div>
                             </div>
-                            <span class="font-mono text-xs text-neon-300">{{ $s['start'] }}–{{ $s['end'] }}</span>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono text-xs text-neon-300">{{ $s['start'] }}–{{ $s['end'] }}</span>
+                                <button wire:click="editSlot({{ $s['id'] }})" class="text-xs text-neon-400 hover:underline">Edit</button>
+                                <button wire:click="deleteSlot({{ $s['id'] }})" wire:confirm="Delete this booking?" class="text-xs text-red-400 hover:underline">Del</button>
+                            </div>
                         </div>
                     @empty
-                        <div class="text-sm text-zinc-600">Nothing scheduled.</div>
+                        <div class="text-sm text-zinc-600">No bookings yet — book your first slot above.</div>
                     @endforelse
                 </div>
+            </div>
+
+            {{-- Show push reminders --}}
+            <div class="card p-5">
+                <h2 class="font-display text-lg font-bold text-white">Show Reminders</h2>
+                <p class="mt-1 text-xs text-zinc-500">Get a browser push notification before your upcoming shows.</p>
+                <div class="mt-4 space-y-2">
+                    @forelse ($reminderShows as $show)
+                        <div class="flex items-center justify-between rounded-lg border border-ink-700 bg-ink-850 px-3 py-2 text-sm">
+                            <div class="min-w-0">
+                                <div class="truncate font-semibold text-white">{{ $show['title'] }}</div>
+                                <div class="text-xs text-zinc-500">{{ $show['when'] }}</div>
+                            </div>
+                            <div class="flex shrink-0 items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    @click="toggleReminder({{ $show['schedule_id'] }})"
+                                    class="flex h-6 w-6 items-center justify-center rounded transition"
+                                    :class="reminders[{{ $show['schedule_id'] }}] ? 'bg-amber-400/15 text-amber-300' : 'text-zinc-600 hover:bg-ink-700 hover:text-zinc-300'"
+                                    :title="reminders[{{ $show['schedule_id'] }}] ? 'Reminder set — click to remove' : 'Remind me before this show'"
+                                >
+                                    <svg class="h-3.5 w-3.5" :fill="reminders[{{ $show['schedule_id'] }}] ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/></svg>
+                                </button>
+                                <span x-show="reminders[{{ $show['schedule_id'] }}]" x-cloak class="flex items-center gap-1 text-[10px] text-zinc-500">
+                                    <span>in</span>
+                                    <select @change="updateReminderMinutes({{ $show['schedule_id'] }}, parseInt($event.target.value))" class="input !w-auto !px-1 !py-0.5 text-[10px]">
+                                        <template x-for="m in reminderOptions" :key="m">
+                                            <option :value="m" :selected="reminders[{{ $show['schedule_id'] }}] === m" x-text="m + 'm'"></option>
+                                        </template>
+                                    </select>
+                                    <span>push</span>
+                                </span>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-sm text-zinc-600">No upcoming shows — book a slot first.</div>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Edit public profile --}}
+            <div class="card p-5">
+                <h2 class="font-display text-lg font-bold text-white">My Public Profile</h2>
+                <form wire:submit="saveProfile" class="mt-4 space-y-3">
+                    <div><label class="label">Stage name</label><input wire:model="p_stage_name" class="input" /></div>
+                    @error('p_stage_name') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    <div><label class="label">Bio</label><textarea wire:model="p_bio" rows="3" class="input"></textarea></div>
+                    <div><label class="label">Genres (comma separated)</label><input wire:model="p_genres" class="input" placeholder="Techno, House, Disco" /></div>
+                    <div>
+                        <label class="label">Socials (JSON)</label>
+                        <textarea wire:model="p_socials" rows="3" class="input font-mono text-xs" placeholder='{"instagram": "https://…"}'></textarea>
+                        @error('p_socials') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    </div>
+                    <div>
+                        <label class="label">Avatar</label>
+                        <input type="file" wire:model="p_avatar" accept="image/*" class="input !py-1.5 text-xs" />
+                        <div wire:loading wire:target="p_avatar" class="mt-1 text-xs text-neon-300">Uploading…</div>
+                        @error('p_avatar') <div class="text-xs text-red-400">{{ $message }}</div> @enderror
+                    </div>
+                    <button class="btn-primary w-full" wire:loading.attr="disabled">Save Profile</button>
+                </form>
             </div>
 
             {{-- Upload mix --}}

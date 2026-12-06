@@ -45,36 +45,84 @@ class DatabaseSeeder extends Seeder
             'role' => 'user',
         ]);
 
-        // ---- Sample DJs ----
-        $djs = collect(['DJ Andy Foster', 'DJ Dream', 'Luke H', 'Justin F'])->map(function ($name) use ($admin) {
-            return DjProfile::firstOrCreate(['slug' => \Illuminate\Support\Str::slug($name)], [
+        // ---- DJs (from movedahouse.com/djs-and-schedule) ----
+        // [stage_name, bio, genres, socials, featured]
+        $djData = [
+            ['DJ Andy Foster', 'Sound & Light Experience — Saturdays 8pm–10pm U.K. Resident selector digging deep house and techno.', ['House', 'Techno', 'Deep House'], ['mixcloud' => 'https://www.mixcloud.com/matthew-harris6/', 'site' => 'https://www.house-mixes.com/profile/dj%20andy%20foster']],
+            ['DJ Dream', 'Deep, Dark & Moody Show — Saturdays 10pm–Late U.K.', ['Deep House', 'Tech House', 'Minimal'], ['site' => 'https://www.house-mixes.com/MoveDaHouse']],
+            ['Luke H', 'Underground Evolution — Saturdays 10pm–12am U.K (alternating).', ['Underground House', 'Tech House'], ['mixcloud' => 'https://www.mixcloud.com/lukehamill311/']],
+            ['Justin F', 'Deepology Deep Sessions — Fridays 8pm–10pm EDT / Saturdays 10pm–12am U.K (alternating).', ['Deep House', 'Deep Tech'], ['hearthis' => 'https://hearthis.at/deepology/']],
+            ['DJ Booth', 'Aqua Lung House Show — Saturdays 4pm–6pm U.K.', ['House', 'Disco Edits'], ['mixcloud' => 'https://www.mixcloud.com/matthew-harris6/']],
+            ['Dave EJ', 'Saturday Sessions — Saturdays 12pm–3pm U.K.', ['House', 'Garage'], ['mixcloud' => 'https://www.mixcloud.com/Latter/']],
+            ['DJ TuneMan', 'Eat, Sleep, Beats, Repeat — Saturdays 6pm–8pm U.K.', ['House', 'Disco'], ['hearthis' => 'https://hearthis.at/tunemanofficial/']],
+            ['Mark Allen', 'Crate Digger Radio Show — Wednesdays 10pm–12am U.K.', ['Techno', 'House'], ['soundcloud' => 'https://soundcloud.com/markallen-1/tracks']],
+            ['Scott Waterman', 'Retuned Radio Show — currently paused.', ['House', 'Nu Disco'], ['mixcloud' => 'https://www.mixcloud.com/scottwaterman/']],
+            ['DJ GrooveTek', 'Mind The Gap Radio Show — currently paused.', ['Tech House', 'Techno'], ['site' => 'https://www.house-mixes.com/DJ-GrooveTek']],
+        ];
+
+        $djs = collect($djData)->map(function (array $d) {
+            [$name, $bio, $genres, $socials] = $d;
+            $profile = DjProfile::firstOrCreate(['slug' => \Illuminate\Support\Str::slug($name)], [
                 'user_id' => null,
                 'stage_name' => $name,
-                'bio' => "{$name} — resident selector for Move Da House, digging deep house and techno.",
-                'genres' => ['House', 'Techno'],
-                'socials_json' => ['instagram' => 'https://instagram.com/'.\Illuminate\Support\Str::slug($name)],
+                'bio' => $bio,
+                'genres' => $genres,
+                'socials_json' => $socials,
                 'is_featured' => false,
             ]);
+            // Refresh public info on reseed without touching account links.
+            $profile->update([
+                'bio' => $bio,
+                'genres' => $genres,
+                'socials_json' => $socials,
+            ]);
+
+            return $profile;
         });
 
-        // Link one DJ to a portal account
+        // Test DJ portal login
+        $testDjUser = User::firstOrCreate(['email' => 'djtest@movedahouse.com'], [
+            'name' => 'Test DJ Selector',
+            'password' => Hash::make('password'),
+            'role' => 'djuser',
+        ]);
+        $testProfile = DjProfile::firstOrCreate(['slug' => 'test-dj-selector'], [
+            'user_id' => $testDjUser->id,
+            'stage_name' => 'Test DJ Selector',
+            'bio' => 'Demo DJ account for testing the DJ Dashboard (bookings, reminders, mixes).',
+            'genres' => ['House', 'Techno'],
+            'is_featured' => false,
+        ]);
+        $testProfile->update(['user_id' => $testDjUser->id]);
+        $djs->push($testProfile);
+
+        // Link the main DJ account to a portal profile
         $djUser = User::firstOrCreate(['email' => 'dj@movedahouse.com'], [
             'name' => 'DJ Andy Foster',
             'password' => Hash::make('password'),
-            'role' => 'dj',
+            'role' => 'djuser',
         ]);
-        $djs[0]->update(['user_id' => $djUser->id, 'is_featured' => true]);
+        $djs->firstWhere('slug', 'dj-andy-foster')?->update([
+            'user_id' => $djUser->id,
+            'is_featured' => true,
+        ]);
 
-        // ---- Sample weekly schedule (Fri/Sat warehouse slots) ----
+        // ---- Weekly schedule (times as listed on movedahouse.com, station tz = Europe/London) ----
+        // [profile slug, show_title, day_of_week (0=Sun), start, end]
         $slots = [
-            ['DJ Andy Foster', 'Warehouse Warmup', 5, '21:00', '23:00'],
-            ['DJ Andy Foster', 'Peak Time Takeover', 6, '22:00', '02:00'],
-            ['DJ Dream', 'Peak Time Takeover', 6, '02:00', '06:00'],
-            ['Luke H', 'Sunday Service', 0, '18:00', '22:00'],
-            ['Justin F', 'Slow Burner', 4, '23:00', '03:00'],
+            ['dj-dream', 'Deep, Dark & Moody Show', 6, '22:00', '02:00'],
+            ['justin-f', 'Deepology Deep Sessions', 5, '20:00', '22:00'],
+            ['justin-f', 'Deepology Deep Sessions', 6, '22:00', '00:00'],
+            ['luke-h', 'Underground Evolution', 6, '22:00', '00:00'],
+            ['dj-booth', 'Aqua Lung House Show', 6, '16:00', '18:00'],
+            ['dave-ej', 'Saturday Sessions', 6, '12:00', '15:00'],
+            ['dj-tuneman', 'Eat, Sleep, Beats, Repeat', 6, '18:00', '20:00'],
+            ['dj-andy-foster', 'Sound & Light Experience', 6, '20:00', '22:00'],
+            ['mark-allen', 'Crate Digger Radio Show', 3, '22:00', '00:00'],
+            ['test-dj-selector', 'Test Selector Session', 4, '21:00', '23:00'],
         ];
-        foreach ($slots as [$djName, $title, $dow, $start, $end]) {
-            $dj = $djs->firstWhere('stage_name', $djName);
+        foreach ($slots as [$slug, $title, $dow, $start, $end]) {
+            $dj = $djs->firstWhere('slug', $slug);
             Schedule::firstOrCreate(
                 ['show_title' => $title, 'day_of_week' => $dow, 'start_time' => $start.':00'],
                 ['dj_profile_id' => $dj?->id, 'end_time' => $end.':00', 'is_autodj' => false]
