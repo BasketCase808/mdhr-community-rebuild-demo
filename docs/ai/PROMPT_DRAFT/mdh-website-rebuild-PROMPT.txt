@@ -1,0 +1,33 @@
+# Rebuild and improve www.movedahouse.com.
+
+## Brief
+
+Redesign the website appearance. Retain the link structure. The design should be inspired by the existing theme from the original website at www.movedahouse.com.
+
+Scaffold a login area for administrators with an Administrator Dashboard containing all the tools necessary to the provision of an internet radio station.
+
+The public homepage should present the user with a hero section with the internet streaming radio player embedded. The backend currently uses internet-radio.com for it's streaming services. Ideally, the design would provide both an internet-radio.com and similar streaming platform interconnect and also provide the option of hosting the radio streaming service from within the application itself.
+
+Directly underneath the embedded radio player on the same page, add a video streaming container. The backend for this currently uses kick.com.
+
+
+## Main Features
+
+Radio and Video Streaming (on the homepage - no login needed).
+DJ / Show Schedules.
+DJ Profiles.
+Recorded Shows preview and download page.
+Chatroom.
+
+
+All main features should have a corresponding area within the Administrator control panel to manage the feature configurations.
+
+
+## Improvements / feature requests;
+
+Create;
+ - Built-in media player that spans the bottom of the page and enables site traversal without interrupting the radio stream. Include optional backgrounds within the media player such as an audio responsive parametric equalizer display.
+ - Include a toggle for full screen display of the backgrounds whilst streaming the radio service.
+ - Dedicated Chatroom page with chat sidebar that can be toggled in and out of view including notifications.
+ - features such as a preview of the previous and upcoming show.
+ - any features or tools necessary to the delivery of an internet radio streaming service.
