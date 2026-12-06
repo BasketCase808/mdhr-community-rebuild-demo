@@ -157,6 +157,16 @@ If you prefer running directly on your host machine:
 
 ---
 
+## Todo / Roadmap
+
+- [ ] **Live song track naming in the media player** — identify the currently playing track using a combination of [trackid.dev](https://trackid.dev) audio fingerprinting and a fallback to manual track entry by the DJ bringing the track to the platform.
+  - [ ] Logged-in users get a responsive **favourite** toggle on the live song tracker.
+- [ ] **Favourite Tracks page** — logged-in users can view all tracks they've favourited (data collected via the favourite toggles above).
+- [ ] **Top 10 tracks on the front page** — display the site's most-played/favourited tracks on the homepage, powered by the favourite-track data.
+- [ ] **Music service integrations** — Discogs, SoundCloud, etc. (open to suggestions).
+
+---
+
 ## Repository Structure
 
 ```text
