@@ -130,16 +130,20 @@ new class extends Component
         window.Echo?.channel('dj-requests')
             .listen('.track-request', (e) => $wire.receiveTrackRequest(e));
     "
-    class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8"
+    class=""
 >
-    <h1 class="font-display text-3xl font-black text-white">DJ Portal</h1>
+    @include('partials.page-header', [
+        'title' => 'DJ Portal',
+        'subtitle' => $profile ? $profile->stage_name.' — your slots, mixes, and stream credentials.' : 'Your slots, mixes, and stream credentials.',
+        'crumb' => 'DJ Portal',
+    ])
 
+    <div class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
     @if (! $profile)
-        <div class="card mt-8 p-8 text-center text-sm text-zinc-500">
+        <div class="card p-8 text-center text-sm text-zinc-500">
             No DJ profile is linked to your account yet. Ask an admin to link one under <strong>Admin → DJ Roster</strong>.
         </div>
     @else
-        <p class="mt-1 text-sm text-zinc-500">{{ $profile->stage_name }} — your slots, mixes, and stream credentials.</p>
 
         <div class="mt-8 grid gap-6 lg:grid-cols-2">
             {{-- Stream credentials --}}
@@ -231,4 +235,5 @@ new class extends Component
             </div>
         </div>
     @endif
+    </div>
 </div>

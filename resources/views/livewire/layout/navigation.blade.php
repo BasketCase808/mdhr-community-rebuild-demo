@@ -16,39 +16,32 @@ new class extends Component
     }
 }; ?>
 
-<nav x-data="{ open: false }" class="sticky top-0 z-40 border-b border-ink-700/70 bg-ink-950/85 backdrop-blur-md">
+@php
+    $links = [
+        ['route' => 'home', 'label' => 'Live', 'match' => 'home'],
+        ['route' => 'chat', 'label' => 'Chat Room', 'match' => 'chat'],
+        ['route' => 'recorded-shows', 'label' => 'On Demand', 'match' => 'recorded-shows'],
+        ['route' => 'schedules', 'label' => 'Schedule', 'match' => 'schedules'],
+        ['route' => 'djs', 'label' => 'DJs', 'match' => 'djs*'],
+        ['route' => 'social', 'label' => 'Social', 'match' => 'social'],
+    ];
+@endphp
+
+<nav x-data="{ open: false }" class="sticky top-0 z-40 border-b-2 bg-(--mdh-nav-bg) backdrop-blur-md" style="border-color: var(--mdh-nav-border)">
     <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <div class="flex items-center gap-8">
-            <a href="{{ route('home') }}" wire:navigate class="font-display text-lg font-bold tracking-tight">
-                <span class="text-neon-400">MOVE DA</span> <span class="text-pulse-400">HOUSE</span>
+            <a href="{{ route('home') }}" wire:navigate class="flex items-center">
+                <img src="{{ \App\Models\Setting::get('logo_nav', '/img/mdhlogo.gif') }}" alt="Move Da House" class="h-9 w-auto" />
             </a>
 
-            <div class="hidden items-center gap-1 md:flex">
-                <a href="{{ route('home') }}" wire:navigate @class([
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    'bg-ink-800 text-neon-300' => request()->routeIs('home'),
-                    'text-zinc-400 hover:text-white' => ! request()->routeIs('home'),
-                ])>Live</a>
-                <a href="{{ route('schedules') }}" wire:navigate @class([
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    'bg-ink-800 text-neon-300' => request()->routeIs('schedules'),
-                    'text-zinc-400 hover:text-white' => ! request()->routeIs('schedules'),
-                ])>Schedules</a>
-                <a href="{{ route('djs') }}" wire:navigate @class([
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    'bg-ink-800 text-neon-300' => request()->routeIs('djs*'),
-                    'text-zinc-400 hover:text-white' => ! request()->routeIs('djs*'),
-                ])>DJs</a>
-                <a href="{{ route('recorded-shows') }}" wire:navigate @class([
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    'bg-ink-800 text-neon-300' => request()->routeIs('recorded-shows'),
-                    'text-zinc-400 hover:text-white' => ! request()->routeIs('recorded-shows'),
-                ])>Recorded Shows</a>
-                <a href="{{ route('chat') }}" wire:navigate @class([
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    'bg-ink-800 text-neon-300' => request()->routeIs('chat'),
-                    'text-zinc-400 hover:text-white' => ! request()->routeIs('chat'),
-                ])>Chat</a>
+            <div class="hidden items-center gap-1 lg:flex">
+                @foreach ($links as $link)
+                    <a href="{{ route($link['route']) }}" wire:navigate @class([
+                        'relative rounded-md px-3 py-2 text-xs font-bold uppercase tracking-[0.15em] transition',
+                        'bg-(--mdh-nav-active-bg) text-(--mdh-nav-active-text) shadow-[inset_0_-2px_0_var(--mdh-nav-accent)]' => request()->routeIs($link['match']),
+                        'text-(--mdh-nav-link) hover:bg-[#1a1a1a] hover:text-(--mdh-nav-link-hover)' => ! request()->routeIs($link['match']),
+                    ])>{{ $link['label'] }}</a>
+                @endforeach
             </div>
         </div>
 
@@ -66,19 +59,21 @@ new class extends Component
                 <a href="{{ route('register') }}" wire:navigate class="btn-primary !py-1.5 text-xs">Join</a>
             @endauth
 
-            <button @click="open = !open" class="btn-ghost !px-2 !py-1.5 md:hidden">
+            <button @click="open = !open" class="btn-ghost !px-2 !py-1.5 lg:hidden">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
         </div>
     </div>
 
-    <div x-show="open" x-transition class="border-t border-ink-700/70 md:hidden" style="display:none">
+    <div x-show="open" x-transition class="border-t bg-(--mdh-nav-bg) lg:hidden" style="display:none; border-color: var(--mdh-nav-border)">
         <div class="space-y-1 px-4 py-3">
-            <a href="{{ route('home') }}" wire:navigate class="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-ink-800">Live</a>
-            <a href="{{ route('schedules') }}" wire:navigate class="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-ink-800">Schedules</a>
-            <a href="{{ route('djs') }}" wire:navigate class="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-ink-800">DJs</a>
-            <a href="{{ route('recorded-shows') }}" wire:navigate class="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-ink-800">Recorded Shows</a>
-            <a href="{{ route('chat') }}" wire:navigate class="block rounded-lg px-3 py-2 text-sm text-zinc-300 hover:bg-ink-800">Chat</a>
+            @foreach ($links as $link)
+                <a href="{{ route($link['route']) }}" wire:navigate @class([
+                    'block rounded-lg px-3 py-2 text-sm font-semibold uppercase tracking-wider',
+                    'bg-(--mdh-nav-active-bg) text-(--mdh-nav-active-text)' => request()->routeIs($link['match']),
+                    'text-(--mdh-nav-link) hover:bg-[#1a1a1a]' => ! request()->routeIs($link['match']),
+                ])>{{ $link['label'] }}</a>
+            @endforeach
         </div>
     </div>
 </nav>

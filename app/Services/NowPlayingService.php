@@ -127,6 +127,17 @@ class NowPlayingService
         ]);
     }
 
+    /**
+     * Approximate concurrent listeners from the ping index (5 min window).
+     */
+    private function listenerCount(): int
+    {
+        $index = Cache::get('listeners:index', []);
+        $cutoff = now()->subMinutes(5)->timestamp;
+
+        return count(array_filter($index, fn ($ts) => $ts > $cutoff));
+    }
+
     public function payload(): array
     {
         $streams = app(StreamManager::class);
@@ -138,6 +149,7 @@ class NowPlayingService
             'mode' => $streams->mode(),
             'kick' => $streams->kickEnabled() ? $streams->kickChannelUrl() : null,
             'chat_enabled' => $streams->chatEnabled(),
+            'listeners' => $this->listenerCount(),
             'server_time' => now()->toIso8601String(),
             'timezone' => Schedule::stationTimezone(),
         ];

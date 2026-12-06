@@ -177,10 +177,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Stream & Broadcast Hub</h1>
-    <p class="mt-1 text-sm text-zinc-500">Hybrid streaming: external relay or self-hosted Icecast2 + Liquidsoap.</p>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Stream & Broadcast Hub',
+        'subtitle' => 'Hybrid streaming: external relay or self-hosted Icecast2 + Liquidsoap.',
+        'crumb' => 'Admin > Stream',
+    ])
 
+    <div class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
     <div class="mt-8 grid gap-6 lg:grid-cols-2">
         {{-- Source config --}}
         <div class="card p-5">
@@ -325,5 +329,6 @@ new class extends Component
                 <div class="py-4 text-center text-sm text-zinc-600">No AutoDJ tracks uploaded yet.</div>
             @endforelse
         </div>
+    </div>
     </div>
 </div>

@@ -125,18 +125,22 @@ new class extends Component
             .then(r => r.json()).then(d => { listeners = d.listeners; }).catch(() => {});
         ping(); setInterval(ping, 30000);
     "
-    class="mx-auto flex h-[calc(100vh-8rem)] max-w-7xl flex-col px-4 py-8 sm:px-6 lg:px-8"
+    class=""
 >
+    @include('partials.page-header', [
+        'title' => 'Chat Room & Streams',
+        'subtitle' => 'Hang out with the family — requests and track IDs welcome.',
+        'crumb' => 'Home > Chat Room & Streams',
+    ])
+
+    <div class="mx-auto flex h-[calc(100vh-26rem)] min-h-[30rem] max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="font-display text-3xl font-black text-white">Chatroom</h1>
-            <p class="mt-1 text-sm text-zinc-500">
-                @if ($chatOpen)
-                    <span class="text-emerald-400">● Chat is open</span>
-                @else
-                    <span class="text-red-400">● Chat closed</span> — {{ $closedReason }}
-                @endif
-            </p>
+        <div class="text-sm">
+            @if ($chatOpen)
+                <span class="font-semibold text-emerald-400">● Chat is open</span>
+            @else
+                <span class="font-semibold text-red-400">● Chat closed</span> <span class="text-zinc-500">— {{ $closedReason }}</span>
+            @endif
         </div>
         <div class="flex items-center gap-2">
             <span class="badge bg-ink-800 text-zinc-400"><span class="h-1.5 w-1.5 rounded-full bg-neon-400"></span> <span x-text="listeners">0</span> listening</span>
@@ -193,5 +197,6 @@ new class extends Component
         </form>
         @error('draft') <div class="mt-1 text-xs text-red-400">{{ $message }}</div> @enderror
         @error('nickname') <div class="mt-1 text-xs text-red-400">{{ $message }}</div> @enderror
+    </div>
     </div>
 </div>

@@ -107,9 +107,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Schedule Manager</h1>
-    <p class="mt-1 text-sm text-zinc-500">Times are station-local ({{ \App\Models\Schedule::stationTimezone() }}). Overnight shows (end &lt; start) roll past midnight.</p>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Schedule Manager',
+        'subtitle' => 'Times are station-local ('.\App\Models\Schedule::stationTimezone().'). Overnight shows (end < start) roll past midnight.',
+        'crumb' => 'Admin > Schedules',
+    ])
+
+    <div class="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
 
     <div class="mt-8 grid gap-6 lg:grid-cols-3">
         {{-- Entry form --}}
@@ -200,5 +205,6 @@ new class extends Component
                 </table>
             </div>
         </div>
+    </div>
     </div>
 </div>

@@ -24,7 +24,7 @@
                 <template x-if="source?.artwork || meta.artwork">
                     <img
                         :src="source?.artwork || meta.artwork"
-                        class="h-28 w-28 rounded-2xl border border-ink-600 object-cover shadow-[0_0_60px_rgba(0,200,224,0.25)]"
+                        class="h-28 w-28 rounded-2xl border border-ink-600 object-cover shadow-[0_0_60px_rgba(184,29,19,0.3)]"
                         alt=""
                     />
                 </template>
@@ -41,7 +41,7 @@
 
             {{-- floating transport controls --}}
             <div class="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-ink-600 bg-ink-900/80 px-4 py-2 backdrop-blur">
-                <button @click="toggle()" class="flex h-10 w-10 items-center justify-center rounded-full bg-neon-500 text-ink-950 hover:bg-neon-400">
+                <button @click="toggle()" class="flex h-10 w-10 items-center justify-center rounded-full bg-neon-600 text-white hover:bg-neon-500">
                     <svg x-show="!isPlaying" class="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
                     <svg x-show="isPlaying" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
                 </button>
@@ -57,80 +57,98 @@
     </div>
 
     {{-- Bottom player bar --}}
-    <div class="border-t border-ink-600/70 bg-ink-900/90 backdrop-blur-md">
-        <div class="mx-auto flex max-w-[1600px] items-center gap-3 px-3 py-2 sm:gap-4 sm:px-5">
-            {{-- Play / pause --}}
-            <button
-                @click="toggle()"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neon-500 text-ink-950 shadow-[0_0_20px_rgba(0,200,224,0.4)] transition hover:bg-neon-400"
-                :title="isPlaying ? 'Pause' : 'Tune In'"
-            >
-                <svg x-show="!isPlaying" class="ml-0.5 h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                <svg x-show="isPlaying" class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-            </button>
+    <div class="border-t-2 border-[#4A0803] bg-[#0d0d0d]/95 backdrop-blur-md">
+        {{-- Visualizer strip — hidden until enabled via the EQ toggle --}}
+        <div x-show="vizEnabled" x-transition.opacity class="border-b border-ink-700/60" style="display:none">
+            <canvas id="mdh-canvas" class="eq-canvas block h-12 w-full"></canvas>
+        </div>
 
-            {{-- Artwork --}}
-            <div class="relative hidden h-11 w-11 shrink-0 sm:block">
-                <template x-if="source?.artwork || meta.artwork">
-                    <img :src="source?.artwork || meta.artwork" class="h-11 w-11 rounded-lg border border-ink-600 object-cover" alt="" />
+        <div class="mx-auto flex h-[4.5rem] max-w-[1600px] items-center gap-4 px-4 sm:px-6">
+            {{-- Left: transport + now playing --}}
+            <div class="flex min-w-0 items-center gap-3">
+                <button
+                    @click="toggle()"
+                    class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neon-600 text-white shadow-[0_0_18px_rgba(184,29,19,0.45)] transition hover:bg-neon-500"
+                    :title="isPlaying ? 'Pause' : 'Tune In'"
+                >
+                    <svg x-show="!isPlaying" class="ml-0.5 h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg x-show="isPlaying" class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+                </button>
+
+                <div class="relative hidden h-10 w-10 shrink-0 sm:block">
+                    <template x-if="source?.artwork || meta.artwork">
+                        <img :src="source?.artwork || meta.artwork" class="h-10 w-10 rounded-md border border-ink-600 object-cover" alt="" />
+                    </template>
+                    <template x-if="!(source?.artwork || meta.artwork)">
+                        <img src="/img/mdh-172x172.jpg" class="h-10 w-10 rounded-md border border-ink-600 object-cover" alt="Move Da House" />
+                    </template>
+                    <span x-show="isPlaying" class="absolute -right-1 -top-1 flex h-2.5 w-2.5">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-neon-400 opacity-60"></span>
+                        <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-neon-400"></span>
+                    </span>
+                </div>
+
+                <div class="min-w-0 max-w-[14rem] sm:max-w-[18rem]">
+                    <div class="truncate text-sm font-semibold text-white" x-text="source?.title || meta.title || 'Move Da House'"></div>
+                    <div class="truncate text-xs text-neon-300/90" x-text="source?.artist || meta.artist || 'Live'"></div>
+                </div>
+            </div>
+
+            {{-- Center: recording scrubber or schedule context --}}
+            <div class="hidden min-w-0 flex-1 items-center justify-center gap-3 px-4 md:flex"
+                 x-show="source?.type === 'recording' || schedule?.now || schedule?.next">
+                <template x-if="source?.type === 'recording'">
+                    <div class="flex w-full max-w-md items-center gap-2">
+                        <span class="shrink-0 text-[11px] tabular-nums text-zinc-500" x-text="fmtTime(currentTime)"></span>
+                        <input type="range" min="0" max="1" step="0.001"
+                               :value="duration ? currentTime / duration : 0"
+                               @input="seek(parseFloat($event.target.value))"
+                               class="h-1 w-full cursor-pointer accent-neon-500" />
+                        <span class="shrink-0 text-[11px] tabular-nums text-zinc-500" x-text="fmtTime(duration)"></span>
+                    </div>
                 </template>
-                <template x-if="!(source?.artwork || meta.artwork)">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-lg border border-ink-600 bg-ink-800 font-display text-[10px] font-bold text-neon-400">MDH</div>
-                </template>
-                <span x-show="isPlaying" class="absolute -right-1 -top-1 flex h-3 w-3">
-                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-neon-400 opacity-60"></span>
-                    <span class="relative inline-flex h-3 w-3 rounded-full bg-neon-400"></span>
-                </span>
+                <div class="flex items-center gap-4 text-[11px] text-zinc-500" x-show="source?.type !== 'recording' && (schedule?.now || schedule?.next)">
+                    <span class="max-w-[120px] truncate" x-show="schedule?.previous" :title="schedule?.previous?.title">
+                        <span class="text-zinc-600">PREV</span> <span x-text="schedule?.previous?.title"></span>
+                    </span>
+                    <span class="max-w-[140px] truncate text-neon-300" x-show="schedule?.now" :title="schedule?.now?.title">
+                        <span class="relative mr-1 inline-flex h-1.5 w-1.5"><span class="absolute h-full w-full animate-ping rounded-full bg-neon-400 opacity-70"></span><span class="relative h-1.5 w-1.5 rounded-full bg-neon-400"></span></span>
+                        ON AIR <span x-text="schedule?.now?.title"></span>
+                    </span>
+                    <span class="max-w-[120px] truncate" x-show="schedule?.next" :title="schedule?.next?.title">
+                        <span class="text-zinc-600">NEXT</span> <span x-text="schedule?.next?.title"></span>
+                    </span>
+                </div>
             </div>
 
-            {{-- Track info --}}
-            <div class="min-w-0 flex-1 sm:flex-none sm:max-w-xs">
-                <div class="truncate text-sm font-semibold text-white" x-text="source?.title || meta.title || 'Move Da House'"></div>
-                <div class="truncate text-xs text-neon-300/90" x-text="source?.artist || meta.artist || 'Live'"></div>
-            </div>
-
-            {{-- Scrubber for recordings --}}
-            <div class="hidden min-w-0 flex-1 items-center gap-2 md:flex" x-show="source?.type === 'recording'">
-                <span class="shrink-0 text-[11px] text-zinc-500" x-text="fmtTime(currentTime)"></span>
-                <input type="range" min="0" max="1" step="0.001"
-                       :value="duration ? currentTime / duration : 0"
-                       @input="seek(parseFloat($event.target.value))"
-                       class="h-1 w-full cursor-pointer accent-neon-500" />
-                <span class="shrink-0 text-[11px] text-zinc-500" x-text="fmtTime(duration)"></span>
-            </div>
-
-            {{-- Schedule context --}}
-            <div class="hidden items-center gap-3 text-[11px] text-zinc-500 xl:flex" x-show="schedule?.now || schedule?.next">
-                <span class="max-w-[110px] truncate" x-show="schedule?.previous" :title="schedule?.previous?.title">
-                    <span class="text-zinc-600">PREV</span> <span x-text="schedule?.previous?.title"></span>
-                </span>
-                <span class="max-w-[120px] truncate text-neon-300" x-show="schedule?.now" :title="schedule?.now?.title">
-                    <span class="relative flex h-1.5 w-1.5"><span class="absolute h-full w-full animate-ping rounded-full bg-neon-400 opacity-70"></span><span class="relative h-1.5 w-1.5 rounded-full bg-neon-400"></span></span>
-                    ON AIR <span x-text="schedule?.now?.title"></span>
-                </span>
-                <span class="max-w-[110px] truncate" x-show="schedule?.next" :title="schedule?.next?.title">
-                    <span class="text-zinc-600">NEXT</span> <span x-text="schedule?.next?.title"></span>
-                </span>
-            </div>
-
-            {{-- Visualizer canvas (compact) --}}
-            <canvas id="mdh-canvas" class="eq-canvas hidden h-10 w-36 shrink-0 rounded-md border border-ink-700 bg-ink-950/60 lg:block"></canvas>
-
-            {{-- Controls --}}
-            <div class="flex shrink-0 items-center gap-1.5">
-                <select x-model="visual" class="hidden rounded-md border border-ink-700 bg-ink-850 px-1.5 py-1 text-[11px] text-zinc-400 sm:block" title="Visualizer">
-                    <option value="spectrum">Spectrum</option>
-                    <option value="waveform">Waveform</option>
-                    <option value="pulse">Pulse</option>
-                    <option value="bars">Bars</option>
-                </select>
-                <input type="range" min="0" max="1" step="0.01" x-model.number="volume" class="hidden w-16 accent-neon-500 md:block" title="Volume" />
-                <button @click="expanded = !expanded" class="btn-ghost !px-2 !py-1.5 text-xs" :class="expanded && '!border-neon-500/60 !text-neon-300'" title="Schedule">
+            {{-- Right: utilities --}}
+            <div class="ml-auto flex shrink-0 items-center gap-1">
+                <button @click="expanded = !expanded" class="btn-ghost !px-2.5 !py-1.5" :class="expanded && '!border-neon-600/60 !text-neon-300'" title="Schedule">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                 </button>
-                <button @click="fullscreen = !fullscreen" class="btn-ghost !px-2 !py-1.5 text-xs" title="Fullscreen visualizer">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+
+                <div class="hidden items-center gap-2 px-1 md:flex">
+                    <svg class="h-4 w-4 shrink-0 text-zinc-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                    <input type="range" min="0" max="1" step="0.01" x-model.number="volume" class="w-20 cursor-pointer accent-neon-500" title="Volume" />
+                </div>
+
+                <button @click="vizEnabled = !vizEnabled" class="btn-ghost !px-2.5 !py-1.5" :class="vizEnabled && '!border-neon-600/60 !text-neon-300'" title="Toggle visualizer">
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
                 </button>
+
+                <template x-if="vizEnabled">
+                    <div class="hidden items-center gap-1.5 sm:flex">
+                        <select x-model="visual" class="rounded-md border border-ink-700 bg-ink-850 px-1.5 py-1 text-[11px] text-zinc-400" title="Visualizer style">
+                            <option value="spectrum">Spectrum</option>
+                            <option value="waveform">Waveform</option>
+                            <option value="pulse">Pulse</option>
+                            <option value="bars">Bars</option>
+                        </select>
+                        <button @click="fullscreen = !fullscreen" class="btn-ghost !px-2.5 !py-1.5" title="Fullscreen visualizer">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+                        </button>
+                    </div>
+                </template>
             </div>
         </div>
 

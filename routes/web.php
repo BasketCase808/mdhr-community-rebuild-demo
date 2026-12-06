@@ -14,6 +14,7 @@ Route::livewire('/djs', 'pages.djs')->name('djs');
 Route::livewire('/djs/{dj}', 'pages.dj-profile')->name('djs.show');
 Route::livewire('/recorded-shows', 'pages.recorded-shows')->name('recorded-shows');
 Route::livewire('/chat', 'pages.chat')->name('chat');
+Route::livewire('/social', 'pages.social')->name('social');
 
 // ---- Player / stream endpoints ----
 Route::get('/api/now-playing', NowPlayingController::class)->name('api.now-playing');
@@ -40,6 +41,7 @@ Route::middleware(['auth', 'role:admin,moderator'])->prefix('admin')->name('admi
     Route::livewire('/recorded-shows', 'admin.recorded-shows')->name('recorded-shows');
     Route::livewire('/chat', 'admin.chat')->name('chat');
     Route::livewire('/settings', 'admin.settings')->name('settings');
+    Route::livewire('/design', 'admin.design')->name('design');
 });
 
 // ---- Account ----

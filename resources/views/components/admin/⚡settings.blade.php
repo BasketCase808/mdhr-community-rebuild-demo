@@ -10,6 +10,10 @@ new class extends Component
     public string $station_timezone = 'America/New_York';
     public string $default_visualizer = 'spectrum';
     public string $watermark = '';
+    public string $contact_email = '';
+    public bool $topbar_enabled = true;
+    public string $topbar_radio_status = 'auto';
+    public string $topbar_tv_status = 'auto';
 
     public array $redirects = [];
     public string $old_path = '';
@@ -22,6 +26,10 @@ new class extends Component
         $this->station_timezone = Setting::get('station_timezone', 'America/New_York');
         $this->default_visualizer = Setting::get('default_visualizer', 'spectrum');
         $this->watermark = Setting::get('visualizer_watermark', '');
+        $this->contact_email = Setting::get('contact_email', '');
+        $this->topbar_enabled = (bool) Setting::get('topbar_enabled', true);
+        $this->topbar_radio_status = Setting::get('topbar_radio_status', 'auto');
+        $this->topbar_tv_status = Setting::get('topbar_tv_status', 'auto');
         $this->loadRedirects();
     }
 
@@ -37,6 +45,10 @@ new class extends Component
         Setting::put('station_timezone', $this->station_timezone, 'general');
         Setting::put('default_visualizer', $this->default_visualizer, 'player');
         Setting::put('visualizer_watermark', $this->watermark, 'player');
+        Setting::put('contact_email', $this->contact_email, 'general');
+        Setting::put('topbar_enabled', $this->topbar_enabled, 'homepage');
+        Setting::put('topbar_radio_status', $this->topbar_radio_status, 'homepage');
+        Setting::put('topbar_tv_status', $this->topbar_tv_status, 'homepage');
         $this->dispatch('toast', message: 'Settings saved.');
     }
 
@@ -62,8 +74,13 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Settings & Legacy Redirects</h1>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Settings & Legacy Redirects',
+        'crumb' => 'Admin > Settings',
+    ])
+
+    <div class="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
 
     <div class="mt-8 grid gap-6 lg:grid-cols-2">
         <div class="card p-5">
@@ -81,6 +98,37 @@ new class extends Component
                     </select>
                 </div>
                 <div><label class="label">Visualizer watermark text</label><input wire:model="watermark" class="input" placeholder="MOVE DA HOUSE" /></div>
+                <div><label class="label">Contact email (Social &amp; Contact page)</label><input wire:model="contact_email" type="email" class="input" placeholder="bookings@movedahouse.com" /></div>
+                <button class="btn-primary">Save</button>
+            </form>
+        </div>
+
+        <div class="card p-5">
+            <h2 class="font-display text-lg font-bold text-white">Homepage Status Bar</h2>
+            <p class="mt-1 text-xs text-zinc-500">The thin bar at the very top of the homepage showing station online/offline status.</p>
+            <form wire:submit="saveGeneral" class="mt-4 space-y-4">
+                <label class="flex items-center gap-2 text-sm text-zinc-300">
+                    <input wire:model="topbar_enabled" type="checkbox" class="h-4 w-4 accent-[#B81D13]" />
+                    Show status bar on homepage
+                </label>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="label">Radio status</label>
+                        <select wire:model="topbar_radio_status" class="input">
+                            <option value="auto">Auto (stream configured)</option>
+                            <option value="online">Always online</option>
+                            <option value="offline">Always offline</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="label">TV status</label>
+                        <select wire:model="topbar_tv_status" class="input">
+                            <option value="auto">Auto (Kick enabled)</option>
+                            <option value="online">Always online</option>
+                            <option value="offline">Always offline</option>
+                        </select>
+                    </div>
+                </div>
                 <button class="btn-primary">Save</button>
             </form>
         </div>
@@ -108,5 +156,6 @@ new class extends Component
                 @endforeach
             </div>
         </div>
+    </div>
     </div>
 </div>

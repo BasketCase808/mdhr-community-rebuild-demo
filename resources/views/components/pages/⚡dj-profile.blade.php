@@ -59,7 +59,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+<div>
+    @include('partials.page-header', [
+        'title' => $dj->stage_name,
+        'subtitle' => 'Resident DJ'.($dj->is_featured ? ' · Featured' : ''),
+        'crumb' => 'Home > DJs > '.$dj->stage_name,
+    ])
+
+    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
     {{-- Header --}}
     <div class="card mb-8 flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
         <div class="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-ink-600 bg-ink-800">
@@ -71,7 +78,6 @@ new class extends Component
         </div>
         <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-                <h1 class="font-display text-3xl font-black text-white">{{ $dj->stage_name }}</h1>
                 @if ($dj->is_featured)
                     <span class="badge bg-pulse-500/20 text-pulse-400">Featured</span>
                 @endif
@@ -147,5 +153,6 @@ new class extends Component
                 @endforelse
             </div>
         </div>
+    </div>
     </div>
 </div>

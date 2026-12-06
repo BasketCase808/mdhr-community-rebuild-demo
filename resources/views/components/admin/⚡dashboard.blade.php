@@ -23,9 +23,14 @@ new class extends Component
 };
 ?>
 
-<div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="font-display text-3xl font-black text-white">Admin Dashboard</h1>
-    <p class="mt-1 text-sm text-zinc-500">Move Da House control room.</p>
+<div>
+    @include('partials.page-header', [
+        'title' => 'Admin Dashboard',
+        'subtitle' => 'Move Da House control room.',
+        'crumb' => 'Admin',
+    ])
+
+    <div class="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
 
     <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         @foreach ([
@@ -67,5 +72,6 @@ new class extends Component
             <div class="font-display font-bold text-white group-hover:text-neon-300">Settings & Redirects</div>
             <p class="mt-1 text-sm text-zinc-500">Station defaults, visualizer, legacy 301 rules.</p>
         </a>
+    </div>
     </div>
 </div>
