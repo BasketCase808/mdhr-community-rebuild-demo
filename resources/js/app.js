@@ -530,6 +530,65 @@ function createHeroPlayer() {
     };
 }
 
+// Web Push subscription helper — used by the schedules reminder UI.
+// Registers /sw.js once, then exposes window.mdhPushEnsure() which prompts
+// for permission, subscribes via PushManager and stores the subscription
+// server-side. Resolves true when the browser is subscribed.
+window.mdhPushEnsure = async function () {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        return false;
+    }
+
+    try {
+        const registration = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+
+        if (Notification.permission === 'denied') return false;
+        if (Notification.permission === 'default') {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') return false;
+        }
+
+        const keyRes = await fetch('/push/vapid-key', {
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+        });
+        if (!keyRes.ok) return false;
+        const { key } = await keyRes.json();
+        if (!key) return false;
+
+        const existing = await registration.pushManager.getSubscription();
+        const sub = existing ?? await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: key,
+        });
+
+        const json = sub.toJSON();
+        const res = await fetch('/push/subscribe', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content ?? '',
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify(json),
+        });
+
+        return res.ok;
+    } catch (e) {
+        console.warn('Push subscription failed:', e);
+        return false;
+    }
+};
+
+// Register the service worker for push notifications on every page.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
+
 document.addEventListener('alpine:init', () => {
     Alpine.data('mdhPlayer', createPlayer);
     Alpine.data('mdhTicker', createTicker);

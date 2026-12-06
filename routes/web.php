@@ -27,6 +27,13 @@ Route::post('/api/dj-auth', \App\Http\Controllers\StreamAuthController::class)->
 Route::get('/recordings/{recordedShow}/stream', [RecordingController::class, 'stream'])->name('recordings.stream');
 Route::get('/recordings/{recordedShow}/download', [RecordingController::class, 'download'])->name('recordings.download');
 
+// ---- Push notifications (web push / VAPID) ----
+Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+    Route::get('/vapid-key', [\App\Http\Controllers\PushSubscriptionController::class, 'vapidKey'])->name('vapid-key');
+    Route::post('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('subscribe');
+    Route::delete('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('unsubscribe');
+});
+
 // ---- DJ portal ----
 Route::livewire('/dj', 'dj.portal')
     ->middleware(['auth', 'role:dj,admin,moderator'])

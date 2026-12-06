@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('radio:poll-metadata')->everyThirtySeconds()->withoutOverlapping();
+Schedule::command('radio:send-schedule-reminders')->everyMinute()->withoutOverlapping();

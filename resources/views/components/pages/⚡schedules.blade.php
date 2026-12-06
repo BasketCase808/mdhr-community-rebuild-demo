@@ -2,17 +2,27 @@
 
 use App\Models\DjProfile;
 use App\Models\Schedule;
+use App\Models\ScheduleReminder;
 use Livewire\Component;
 
 new class extends Component
 {
     public array $days = [];
     public array $djs = [];
+    public array $reminders = [];
+    public int $remindMinutes = 15;
     public string $stationTz = 'America/New_York';
 
     public function mount(): void
     {
         $this->stationTz = Schedule::stationTimezone();
+
+        if ($userId = auth()->id()) {
+            $this->reminders = ScheduleReminder::where('user_id', $userId)
+                ->pluck('minutes_before', 'schedule_id')
+                ->mapWithKeys(fn ($m, $id) => [(int) $id => (int) $m])
+                ->all();
+        }
 
         $schedules = Schedule::with('djProfile')->orderBy('start_time')->get();
 
@@ -47,6 +57,43 @@ new class extends Component
         $this->djs = DjProfile::orderBy('stage_name')->get(['id', 'stage_name', 'slug', 'genres'])
             ->map(fn ($d) => ['name' => $d->stage_name, 'slug' => $d->slug, 'genres' => $d->genres ?? []])
             ->all();
+    }
+
+    public function toggleReminder(int $scheduleId, int $minutes): string
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return 'guest';
+        }
+
+        $minutes = in_array($minutes, [5, 10, 15, 30, 60], true) ? $minutes : 15;
+
+        $existing = ScheduleReminder::where('user_id', $user->id)
+            ->where('schedule_id', $scheduleId)
+            ->first();
+
+        if ($existing) {
+            $existing->delete();
+
+            return 'removed';
+        }
+
+        ScheduleReminder::create([
+            'user_id' => $user->id,
+            'schedule_id' => $scheduleId,
+            'minutes_before' => $minutes,
+        ]);
+
+        return 'added';
+    }
+
+    public function updateReminderMinutes(int $scheduleId, int $minutes): void
+    {
+        $minutes = in_array($minutes, [5, 10, 15, 30, 60], true) ? $minutes : 15;
+
+        ScheduleReminder::where('user_id', auth()->id())
+            ->where('schedule_id', $scheduleId)
+            ->update(['minutes_before' => $minutes]);
     }
 };
 ?>
@@ -88,6 +135,26 @@ new class extends Component
         // Approximate live check: compare visitor 'now' against today's window in station tz is complex;
         // we use a lightweight check via the schedule's is_live flag injected server-side instead.
         return show.live === true;
+    },
+    reminders: @js($reminders),
+    remindMins: 15,
+    reminderOptions: [5, 10, 15, 30, 60],
+    async toggleReminder(id) {
+        const ok = await window.mdhPushEnsure();
+        if (!ok) {
+            alert('Push notifications are unavailable — please allow notification permission and try again.');
+            return;
+        }
+        const result = await this.$wire.toggleReminder(id, this.remindMins);
+        if (result === 'added') {
+            this.reminders[id] = this.remindMins;
+        } else if (result === 'removed') {
+            delete this.reminders[id];
+        }
+    },
+    async updateReminderMinutes(id, minutes) {
+        this.reminders[id] = minutes;
+        await this.$wire.updateReminderMinutes(id, minutes);
     }
 }" class="">
     @include('partials.page-header', [
@@ -152,6 +219,31 @@ new class extends Component
                                     {{ $show['dj'] ?? ($show['is_autodj'] ? 'AutoDJ' : 'Resident') }}
                                 @endif
                             </div>
+                            @auth
+                            <div class="mt-1.5 flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    @click="toggleReminder({{ $show['id'] }})"
+                                    class="flex h-6 w-6 items-center justify-center rounded transition"
+                                    :class="reminders[{{ $show['id'] }}] ? 'bg-amber-400/15 text-amber-300' : 'text-zinc-600 hover:bg-ink-700 hover:text-zinc-300'"
+                                    :title="reminders[{{ $show['id'] }}] ? 'Reminder set — click to remove' : 'Remind me before this show'"
+                                >
+                                    <svg class="h-3.5 w-3.5" :fill="reminders[{{ $show['id'] }}] ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0v1a3 3 0 1 1-6 0v-1m6 0H9"/></svg>
+                                </button>
+                                <span x-show="reminders[{{ $show['id'] }}]" x-cloak class="flex items-center gap-1 text-[10px] text-zinc-500">
+                                    <span>in</span>
+                                    <select
+                                        @change="updateReminderMinutes({{ $show['id'] }}, parseInt($event.target.value))"
+                                        class="input !w-auto !px-1 !py-0.5 text-[10px]"
+                                    >
+                                        <template x-for="m in reminderOptions" :key="m">
+                                            <option :value="m" :selected="reminders[{{ $show['id'] }}] === m" x-text="m + 'm'"></option>
+                                        </template>
+                                    </select>
+                                    <span>push</span>
+                                </span>
+                            </div>
+                            @endauth
                         </div>
                     @empty
                         <div class="py-4 text-center text-[11px] text-zinc-700">No shows</div>

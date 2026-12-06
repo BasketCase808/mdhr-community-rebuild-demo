@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         // ---- Default settings ----
         $defaults = [
             'station_name' => 'Move Da House',
-            'station_timezone' => 'America/New_York',
+            'station_timezone' => 'Europe/London',
             'stream_mode' => 'external',
             'external_stream_url' => 'https://listen.internetradio.com/',
             'selfhosted_mount' => '/live',
@@ -39,8 +39,14 @@ class DatabaseSeeder extends Seeder
             'role' => 'admin',
         ]);
 
+        $user = User::firstOrCreate(['email' => 'user@movedahouse.com'], [
+            'name' => 'MDH User',
+            'password' => Hash::make('password'),
+            'role' => 'user',
+        ]);
+
         // ---- Sample DJs ----
-        $djs = collect(['Nova Waves', 'Keller', 'Mothership', 'Juno District'])->map(function ($name) use ($admin) {
+        $djs = collect(['DJ Andy Foster', 'DJ Dream', 'Luke H', 'Justin F'])->map(function ($name) use ($admin) {
             return DjProfile::firstOrCreate(['slug' => \Illuminate\Support\Str::slug($name)], [
                 'user_id' => null,
                 'stage_name' => $name,
@@ -53,7 +59,7 @@ class DatabaseSeeder extends Seeder
 
         // Link one DJ to a portal account
         $djUser = User::firstOrCreate(['email' => 'dj@movedahouse.com'], [
-            'name' => 'Nova Waves',
+            'name' => 'DJ Andy Foster',
             'password' => Hash::make('password'),
             'role' => 'dj',
         ]);
@@ -61,11 +67,11 @@ class DatabaseSeeder extends Seeder
 
         // ---- Sample weekly schedule (Fri/Sat warehouse slots) ----
         $slots = [
-            ['Nova Waves', 'Warehouse Warmup', 5, '21:00', '23:00'],
-            ['Nova Waves', 'Peak Time Takeover', 6, '22:00', '02:00'],
-            ['Keller', 'Peak Time Takeover', 6, '02:00', '06:00'],
-            ['Mothership', 'Sunday Service', 0, '18:00', '22:00'],
-            ['Juno District', 'Slow Burner', 4, '23:00', '03:00'],
+            ['DJ Andy Foster', 'Warehouse Warmup', 5, '21:00', '23:00'],
+            ['DJ Andy Foster', 'Peak Time Takeover', 6, '22:00', '02:00'],
+            ['DJ Dream', 'Peak Time Takeover', 6, '02:00', '06:00'],
+            ['Luke H', 'Sunday Service', 0, '18:00', '22:00'],
+            ['Justin F', 'Slow Burner', 4, '23:00', '03:00'],
         ];
         foreach ($slots as [$djName, $title, $dow, $start, $end]) {
             $dj = $djs->firstWhere('stage_name', $djName);
