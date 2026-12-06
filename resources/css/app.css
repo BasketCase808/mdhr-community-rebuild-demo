@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@theme {
+    --font-sans: "Inter", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Unbounded", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink-950: #07070a;
+    --color-ink-900: #0c0c11;
+    --color-ink-850: #101017;
+    --color-ink-800: #16161f;
+    --color-ink-700: #1f1f2b;
+    --color-ink-600: #2c2c3d;
+    --color-ink-500: #3d3d52;
+
+    --color-neon-300: #7df9ff;
+    --color-neon-400: #22e5ff;
+    --color-neon-500: #00c8e0;
+    --color-neon-600: #0090a8;
+
+    --color-pulse-400: #ff3df0;
+    --color-pulse-500: #e600e0;
+
+    --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    --animate-eq-bar: eq-bar 0.9s ease-in-out infinite;
+
+    @keyframes pulse-ring {
+        0% { transform: scale(0.9); opacity: 0.7; }
+        100% { transform: scale(1.6); opacity: 0; }
+    }
+    @keyframes eq-bar {
+        0%, 100% { transform: scaleY(0.3); }
+        50% { transform: scaleY(1); }
+    }
+}
+
+html {
+    color-scheme: dark;
+}
+
+body {
+    background-color: var(--color-ink-950);
+    color: var(--color-zinc-200, #e4e4e7);
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--font-sans);
+    background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 200, 224, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(230, 0, 224, 0.05), transparent);
+    background-attachment: fixed;
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.card {
+    border-radius: 1rem;
+    border: 1px solid color-mix(in srgb, var(--color-ink-600) 60%, transparent);
+    background-color: color-mix(in srgb, var(--color-ink-900) 80%, transparent);
+    backdrop-filter: blur(4px);
+}
+
+.input {
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-ink-600);
+    background-color: var(--color-ink-850);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-zinc-200, #e4e4e7);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.input::placeholder { color: var(--color-zinc-500, #71717a); }
+.input:focus {
+    border-color: var(--color-neon-500);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-neon-500) 40%, transparent);
+}
+.input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn,
+.btn-primary,
+.btn-ghost,
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: all 0.15s;
+    cursor: pointer;
+    text-decoration: none;
+    border: none;
+}
+.btn:disabled, .btn-primary:disabled, .btn-ghost:disabled, .btn-danger:disabled { cursor: not-allowed; opacity: 0.5; }
+
+.btn-primary {
+    background-color: var(--color-neon-500);
+    color: var(--color-ink-950);
+    box-shadow: 0 0 24px rgba(0, 200, 224, 0.35);
+}
+.btn-primary:hover:not(:disabled) { background-color: var(--color-neon-400); }
+
+.btn-ghost {
+    border: 1px solid var(--color-ink-600);
+    color: var(--color-zinc-300, #d4d4d8);
+    background: transparent;
+}
+.btn-ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-neon-500) 60%, transparent); color: var(--color-neon-300); }
+
+.btn-danger {
+    background-color: rgb(239 68 68 / 0.9);
+    color: #fff;
+}
+.btn-danger:hover:not(:disabled) { background-color: rgb(239 68 68); }
+
+.label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-zinc-400, #a1a1aa);
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.125rem 0.5rem;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+}
+
+/* Scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-600) transparent;
+}
+
+.eq-canvas {
+    image-rendering: pixelated;
+}
+
+[x-cloak] { display: none !important; }
+
+@keyframes msg-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.msg-in {
+    animation: msg-in 0.18s ease-out;
+}

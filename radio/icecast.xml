@@ -1,0 +1,78 @@
+<?xml version="1.0"?>
+<icecast>
+    <location>Move Da House</location>
+    <admin>admin@movedahouse.com</admin>
+
+    <!-- Hostname / bind -->
+    <hostname>localhost</hostname>
+    <listen-socket>
+        <port>8000</port>
+    </listen-socket>
+
+    <!-- Paths -->
+    <paths>
+        <basedir>/usr/share/icecast2/web</basedir>
+        <logdir>/var/log/icecast2</logdir>
+        <webroot>/usr/share/icecast2/web</webroot>
+        <adminroot>/usr/share/icecast2/web/admin</adminroot>
+        <alias source="/status.xsl" destination="/status.xsl"/>
+        <alias source="/status-json.xsl" destination="/status-json.xsl"/>
+    </paths>
+
+    <!-- Logging -->
+    <logging>
+        <accesslog>-</accesslog>
+        <errorlog>-</errorlog>
+        <loglevel>info</loglevel>
+        <playlistlog>-</playlistlog>
+    </logging>
+
+    <!-- Security -->
+    <security>
+        <chroot>0</chroot>
+        <changeowner>
+            <user>icecast</user>
+            <group>icecast</group>
+        </changeowner>
+    </security>
+
+    <!-- Live listener mount (fed by Liquidsoap) -->
+    <mount>
+        <mount-name>/live</mount-name>
+        <password>CHANGE_ME_SOURCE_PASSWORD</password>
+        <public>1</public>
+        <stream-name>Move Da House — Live</stream-name>
+        <stream-description>Underground house, live from the booth.</stream-description>
+        <genre>House</genre>
+        <subtype>mp3</subtype>
+        <mp3-metadata>1</mp3-metadata>
+        <max-listeners>500</max-listeners>
+    </mount>
+
+    <!-- AutoDJ internal mount (optional direct access for debugging) -->
+    <mount>
+        <mount-name>/autodj</mount-name>
+        <password>CHANGE_ME_SOURCE_PASSWORD</password>
+        <public>0</public>
+        <stream-name>AutoDJ</stream-name>
+        <subtype>mp3</subtype>
+        <mp3-metadata>1</mp3-metadata>
+    </mount>
+
+    <!-- Liquidsoap admin source credentials -->
+    <source-password>CHANGE_ME_SOURCE_PASSWORD</source-password>
+    <relay-password>CHANGE_ME_RELAY_PASSWORD</relay-password>
+    <admin-user>admin</admin-user>
+    <admin-password>CHANGE_ME_ADMIN_PASSWORD</admin-password>
+
+    <!-- Don't serve files longer than 10s for live -->
+    <limits>
+        <sources>10</sources>
+        <clients>500</clients>
+        <backlog>50</backlog>
+        <client-timeout>30</client-timeout>
+        <source-timeout>10</source-timeout>
+        <burst-on-connect>1</burst-on-connect>
+        <burst-size>65535</burst-size>
+    </limits>
+</icecast>

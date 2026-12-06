@@ -1,0 +1,106 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8088}:80"
+    environment:
+      APP_NAME: "Move Da House"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY}
+      APP_URL: ${APP_URL:-http://localhost:8088}
+      RUN_MIGRATIONS: "true"
+
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: movedahouse
+      DB_USERNAME: mdh
+      DB_PASSWORD: ${DB_PASSWORD:-changeme_strong_password}
+
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: ${REVERB_APP_ID:-1001}
+      REVERB_APP_KEY: ${REVERB_APP_KEY:-mdh_reverb_key}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET:-mdh_reverb_secret}
+      REVERB_HOST: ${REVERB_HOST:-localhost}
+      REVERB_PORT: 80
+      REVERB_SCHEME: http
+    volumes:
+      - mdh_storage:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: movedahouse
+      POSTGRES_USER: mdh
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme_strong_password}
+    volumes:
+      - mdh_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mdh -d movedahouse"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - mdh_redis:/data
+
+  # --------------------------------------------------------------------------
+  # Self-hosted radio: Icecast2 (listener edge) + Liquidsoap (AutoDJ/DJ mixer)
+  # --------------------------------------------------------------------------
+  icecast:
+    image: karlseguin/icecast:latest
+    restart: unless-stopped
+    volumes:
+      - ./radio/icecast.xml:/etc/icecast2/icecast.xml:ro
+    environment:
+      # The image reads passwords from env when using its entrypoint wrapper.
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:-changeme_source_password}
+      ICECAST_ADMIN_PASSWORD: ${ICECAST_ADMIN_PASSWORD:-changeme_admin_password}
+      ICECAST_RELAY_PASSWORD: ${ICECAST_RELAY_PASSWORD:-changeme_relay_password}
+    expose:
+      - "8000"
+
+  liquidsoap:
+    image: savonet/liquidsoap:latest
+    restart: unless-stopped
+    command: ["radio.liq"]
+    working_dir: /app
+    volumes:
+      - ./radio/radio.liq:/app/radio.liq:ro
+      - ./radio/dj-auth.sh:/scripts/dj-auth.sh:ro
+      - mdh_storage:/app/storage/app
+    environment:
+      MDH_APP_DIR: /app
+      MDH_APP_URL: http://app
+      ICECAST_SOURCE_PASSWORD: ${ICECAST_SOURCE_PASSWORD:-changeme_source_password}
+    depends_on:
+      - icecast
+      - app
+    # Harbor port for DJ source connections (Mixxx/Serato/Traktor/Rekordbox).
+    # Expose publicly only if self-hosted mode is enabled: "8005:8005"
+    ports:
+      - "8005:8005"
+
+volumes:
+  mdh_storage:
+  mdh_pgdata:
+  mdh_redis:
