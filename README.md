@@ -1,58 +1,143 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Move Da House Radio (`movedahouse.com`) — Rebuild Demo
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A modern rebuild of the **Move Da House** online radio streaming service built on **Laravel 13**, **Tailwind CSS v4**, and **Laravel Reverb**.
 
-## About Laravel
+Designed for uninterrupted playback across page transitions, real-time listener chat, hybrid external/self-hosted audio streaming (`internet-radio.com` or Icecast2/Liquidsoap), embedded live video (`kick.com`), and full station administration.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Zero-Login Homepage Streaming:** Instant access to the live radio audio stream and embedded `kick.com` video player on the landing page.
+- **Persistent Bottom Media Player:** Spans the bottom of the viewport across all routes without interrupting audio playback, featuring an audio-reactive Web Audio API parametric equalizer and full-screen visualizer mode.
+- **Show Context & Schedules:** Live "Previous / On Air / Up Next" previews plus an interactive weekly DJ schedule with automatic timezone conversion.
+- **DJ Profiles & Recorded Shows:** Dedicated resident/guest DJ pages and an archive of recorded mixes with in-player preview and direct downloads.
+- **Synced Real-Time Chatroom:** Toggleable slide-out chat sidebar with notifications synced via Laravel Reverb to a full-featured `/chat` page.
+- **Administrator Control Panel (`/admin`):** Role-based station management covering stream sources, Kick integration, weekly schedules, DJ accounts, recorded show uploads, and chat moderation/scheduling.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Quick Start (Docker — Recommended for Windows, macOS & Linux)
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Running via Docker ensures consistent PHP 8.4, Nginx, PostgreSQL 17, Redis 7, and Laravel Reverb versions across all operating systems.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Prerequisites
+- [Git](https://git-scm.com/)
+- **Windows / macOS:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (with WSL 2 enabled on Windows)
+- **Linux:** Docker Engine + Docker Compose plugin (`docker compose`)
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Clone the Repository
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/BasketCase808/mdhr-community-rebuild-demo.git
+cd mdhr-community-rebuild-demo
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Configure Environment Variables
 
-## Contributing
+**macOS / Linux (Bash/Zsh):**
+```bash
+cp .env.example .env
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**Windows (PowerShell):**
+```powershell
+Copy-Item .env.example .env
+```
 
-## Code of Conduct
+Open `.env` and set your local URL and database password:
+```env
+APP_URL=http://localhost:8088
+APP_PORT=8088
+DB_PASSWORD=changeme_strong_password
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Build and Start the Stack
 
-## Security Vulnerabilities
+```bash
+docker compose up -d --build
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+If `APP_KEY` was blank in `.env`, generate one and restart the stack:
+```bash
+docker compose exec app php artisan key:generate --show
+# Paste the generated key into APP_KEY= in your .env file, then restart:
+docker compose up -d
+```
 
-## License
+### 4. Access the Application
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Public Site:** [http://localhost:8088](http://localhost:8088)
+- **Admin Dashboard:** [http://localhost:8088/admin](http://localhost:8088/admin)
+
+Verify all background services (Nginx, PHP-FPM, Queue Worker, Scheduler, and Reverb):
+```bash
+docker compose exec app supervisorctl status
+```
+
+---
+
+## Alternative: Native Local Setup (Without Docker)
+
+If you prefer running directly on your host machine:
+
+### Prerequisites
+- **PHP 8.4+** (with `pdo_pgsql` or `pdo_sqlite`, `mbstring`, `gd`, `zip`, `intl`, `pcntl`, `redis`)
+- **Composer 2**
+- **Node.js 22+ & npm**
+- **PostgreSQL 16+** (or SQLite for lightweight local testing) and **Redis**
+
+### Setup Steps
+
+1. **Install dependencies:**
+   ```bash
+   composer install
+   npm install
+   ```
+
+2. **Prepare environment & database:**
+   - **macOS / Linux:** `cp .env.example .env`
+   - **Windows (PowerShell):** `Copy-Item .env.example .env`
+   ```bash
+   php artisan key:generate
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
+
+3. **Run development servers (in separate terminals):**
+   ```bash
+   php artisan serve
+   npm run dev
+   php artisan reverb:start
+   php artisan queue:work
+   ```
+
+---
+
+## Repository Structure
+
+```text
+├── app/                # Laravel 13 models, controllers, jobs & middleware
+├── docker/             # Nginx, Supervisord, and container entrypoint configs
+├── docs/               # Rebuild specification, preview/handoff notes & stream notes
+├── resources/          # Blade/Livewire views, Tailwind CSS v4 & Web Audio JS
+├── routes/             # Web, API, legacy redirect & broadcast routes
+├── AGENTS.md           # Guidelines and conventions for coding agents
+├── Dockerfile          # Multi-stage production/preview container build
+└── docker-compose.yml  # App, PostgreSQL 17, and Redis 7 service stack
+```
+
+---
+
+## Useful Docker Commands
+
+```bash
+# View live application logs
+docker compose logs -f app
+
+# Run database migrations
+docker compose exec app php artisan migrate
+
+# Stop all containers
+docker compose down
+```
